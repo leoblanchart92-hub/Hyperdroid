@@ -1,7 +1,6 @@
 package com.hyperdroid.perf
 
 import android.content.Context
-import com.hyperdroid.sim.SimBitmapCache
 import com.hyperdroid.sim.SimEngine
 
 /**

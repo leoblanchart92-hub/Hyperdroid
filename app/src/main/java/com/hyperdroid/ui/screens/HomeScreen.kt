@@ -212,7 +212,7 @@ fun HomeScreen(
                             .height(8.dp)
                             .clip(RoundedCornerShape(4.dp))
                             .background(
-                                if (snap.availableFraction < 0.25f) Hd.Warn else Hd.AccentGradient,
+                                if (snap.availableFraction < 0.25f) Brush.linearGradient(listOf(Hd.Warn, Hd.Warn)) else Hd.AccentGradient,
                             ),
                     )
                 }

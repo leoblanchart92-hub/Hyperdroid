@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -111,7 +112,7 @@ fun GradientButton(
     Row(
         modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(if (enabled) gradient else Hd.PanelHi)
+            .background(if (enabled) gradient else solidBrush(Hd.PanelHi))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -165,6 +166,8 @@ fun NoticeBanner(text: String, tint: Color, modifier: Modifier = Modifier) {
         Text(text, color = Hd.TextHi, fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.weight(1f))
     }
 }
+
+private fun solidBrush(color: Color): Brush = Brush.linearGradient(listOf(color, color))
 
 /** Empty state with icon, used by catalogue and manager screens. */
 @Composable
