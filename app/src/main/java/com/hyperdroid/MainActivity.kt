@@ -1,119 +1,249 @@
 package com.hyperdroid
 
-import android.app.ActivityManager
-import android.content.Context
-import android.os.Build
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.io.File
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.statusBarsPadding
+import com.hyperdroid.catalog.OsCatalog
+import com.hyperdroid.device.DeviceInspector
+import com.hyperdroid.device.DeviceProfile
+import com.hyperdroid.prefs.HyperPrefs
+import com.hyperdroid.sim.ui.SimRoot
+import com.hyperdroid.ui.screens.CatalogScreen
+import com.hyperdroid.ui.screens.HomeScreen
+import com.hyperdroid.ui.screens.OsDetailScreen
+import com.hyperdroid.ui.screens.PhoneScreen
+import com.hyperdroid.ui.screens.SettingsScreen
+import com.hyperdroid.ui.screens.VirtualizationScreen
+import com.hyperdroid.ui.theme.Hd
+import com.hyperdroid.ui.theme.HyperdroidTheme
+import com.hyperdroid.update.UpdateManager
+import com.hyperdroid.update.UpdateState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Host-app navigation targets. The simulation is immersive (no bottom bar). */
+sealed class Screen {
+    data object Home : Screen()
+    data object Phone : Screen()
+    data object Settings : Screen()
+    data object Catalog : Screen()
+    data object Virtualization : Screen()
+    data class OsDetail(val osId: String) : Screen()
+    data class Simulation(val osId: String) : Screen()
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { HyperdroidApp(this) }
-    }
-}
-
-private val Ink = Color(0xFF090D18)
-private val Panel = Color(0xFF151D30)
-private val Accent = Color(0xFF8B7CFF)
-private val Cyan = Color(0xFF56D9E8)
-
-@Composable
-private fun HyperdroidApp(context: Context) {
-    var diagnostic by remember { mutableStateOf("Analyse de l'appareil non effectuée") }
-    var device by remember { mutableStateOf("HONOR 600 • 8 Go de RAM déclarés") }
-    var rootStatus by remember { mutableStateOf("Non vérifié") }
-
-    MaterialTheme(colorScheme = darkColorScheme(primary = Accent, secondary = Cyan, background = Ink, surface = Panel)) {
-        Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
-            Column(
-                modifier = Modifier.fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(Color(0xFF18213B), Ink, Color(0xFF090D18))))
-                    .padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("HYPERDROID", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                        Text("ANDROID VIRTUAL SYSTEM", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                    }
-                    Text("0.1.0", color = Color.LightGray, fontSize = 12.sp)
-                }
-                Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF222B49))) {
-                    Column(Modifier.padding(20.dp)) {
-                        Text("TON SECOND ANDROID", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(8.dp))
-                        Text("Prépare et gère des environnements Android indépendants, directement depuis ton téléphone.", color = Color(0xFFBBC5E0), fontSize = 14.sp, lineHeight = 20.sp)
-                        Spacer(Modifier.height(16.dp))
-                        Text("MOTEUR VIRTUEL  •  EN PRÉPARATION", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-                Text("APPAREIL HÔTE", color = Color(0xFFBBC5E0), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        InfoLine("Téléphone", device)
-                        InfoLine("Root", rootStatus)
-                        InfoLine("Diagnostic", diagnostic)
-                        Button(
-                            onClick = {
-                                val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-                                val memory = ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
-                                val totalRam = memory.totalMem / (1024L * 1024L * 1024L)
-                                val model = Build.MODEL ?: "Modèle inconnu"
-                                val soc = if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else "Non exposé par Android"
-                                device = model + " • " + totalRam + " Go RAM détectés"
-                                val rootHints = listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/system/app/Superuser.apk").any { File(it).exists() }
-                                rootStatus = if (rootHints) "Indice détecté (à confirmer)" else "Aucun indice détecté (non confirmé)"
-                                diagnostic = "Android " + Build.VERSION.RELEASE + " • SoC : " + soc
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = Accent),
-                            shape = RoundedCornerShape(14.dp)
-                        ) { Text("Analyser mon téléphone", fontWeight = FontWeight.Bold) }
-                    }
-                }
-                Text("BIBLIOTHÈQUE DES SYSTÈMES", color = Color(0xFFBBC5E0), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                OsCard("Android AOSP", "Système de référence • première cible", "À préparer", Cyan)
-                OsCard("MagicOS", "Système HONOR • compatibilité à étudier", "Non disponible", Accent)
-                OsCard("ColorOS / HyperOS / One UI", "Autres systèmes • compatibilité à étudier", "Non disponibles", Color(0xFFFFB86B))
-                Spacer(Modifier.weight(1f))
-                Text("Prototype d'interface — aucun système invité ne démarre encore.", color = Color(0xFF8792AD), fontSize = 11.sp)
+        HyperPrefs.init(this)
+        setContent {
+            HyperdroidTheme {
+                AppRoot()
             }
         }
     }
 }
 
 @Composable
-private fun InfoLine(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(label, color = Color(0xFF8792AD), fontSize = 11.sp)
-        Text(value, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+fun AppRoot() {
+    val context = LocalContext.current
+    var profile by remember { mutableStateOf<DeviceProfile?>(null) }
+    var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    val updateState = remember { UpdateState() }
+
+    // Automatic device detection at startup, then automatic update check.
+    LaunchedEffect(Unit) {
+        val inspected = withContext(Dispatchers.IO) { DeviceInspector.inspect(context) }
+        profile = inspected
+        if (HyperPrefs.autoCheckUpdates) {
+            withContext(Dispatchers.IO) { UpdateManager.checkForUpdate(context, updateState) }
+        }
+    }
+
+    // Host-level back handling (the simulator registers its own, innermost).
+    BackHandler(enabled = screen != Screen.Home && screen !is Screen.Simulation) {
+        screen = when (screen) {
+            is Screen.OsDetail -> Screen.Catalog
+            is Screen.Catalog, is Screen.Virtualization -> Screen.Home
+            else -> Screen.Home
+        }
+    }
+
+    val current = profile
+    val immersive = screen is Screen.Simulation
+    val loading = current == null
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Hd.Ink),
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f)) {
+                if (loading) {
+                    LoadingScreen()
+                } else {
+                    when (val s = screen) {
+                        is Screen.Home -> HomeScreen(
+                            profile = current!!,
+                            onOpenCatalog = { screen = Screen.Catalog },
+                            onOpenOs = { screen = Screen.OsDetail(it) },
+                            onOpenVirtualization = { screen = Screen.Virtualization },
+                        )
+                        is Screen.Phone -> PhoneScreen(current!!)
+                        is Screen.Settings -> SettingsScreen(
+                            updateState = updateState,
+                            onWipeSimData = { /* data cleared; instances reload lazily */ },
+                        )
+                        is Screen.Catalog -> CatalogScreen(current!!, onOpenOs = { screen = Screen.OsDetail(it) })
+                        is Screen.OsDetail -> OsDetailScreen(
+                            profile = current!!,
+                            entryId = s.osId,
+                            onBack = { screen = Screen.Catalog },
+                            onLaunchSimulation = { screen = Screen.Simulation(it.id) },
+                            onOpenVirtualization = { screen = Screen.Virtualization },
+                        )
+                        is Screen.Virtualization -> VirtualizationScreen(current!!, onBack = { screen = Screen.Home })
+                        is Screen.Simulation -> {
+                            val entry = OsCatalog.byId(s.osId)
+                            if (entry != null) {
+                                SimRoot(
+                                    entry = entry,
+                                    appContext = context.applicationContext,
+                                    reducedAnimations = HyperPrefs.reducedAnimations,
+                                    onExit = { screen = Screen.Home },
+                                )
+                            } else {
+                                LoadingScreen()
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Exactly three tabs: Accueil, Téléphone, Paramètres.
+            AnimatedVisibility(visible = !immersive && !loading, enter = fadeIn(), exit = fadeOut()) {
+                HyperBottomBar(
+                    selected = when (screen) {
+                        is Screen.Home, is Screen.Catalog, is Screen.OsDetail, is Screen.Virtualization -> 0
+                        is Screen.Phone -> 1
+                        else -> 2
+                    },
+                    onSelect = { index ->
+                        screen = when (index) {
+                            0 -> Screen.Home
+                            1 -> Screen.Phone
+                            else -> Screen.Settings
+                        }
+                    },
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun OsCard(name: String, description: String, status: String, tint: Color) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
-        Row(Modifier.padding(horizontal = 15.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Text(description, color = Color(0xFF9BA7C2), fontSize = 11.sp)
-            }
-            Text(status, color = tint, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+private fun HyperBottomBar(selected: Int, onSelect: (Int) -> Unit) {
+    NavigationBar(containerColor = Hd.Panel, tonalElevation = 0.dp) {
+        val items = listOf(
+            Triple("Accueil", Icons.Outlined.Home to Icons.Filled.Home),
+            Triple("Téléphone", Icons.Outlined.Phone to Icons.Filled.Phone),
+            Triple("Paramètres", Icons.Outlined.Settings to Icons.Filled.Settings),
+        )
+        items.forEachIndexed { index, (label, icons) ->
+            val (outlined, filled) = icons
+            NavigationBarItem(
+                selected = selected == index,
+                onClick = { onSelect(index) },
+                icon = {
+                    Icon(
+                        if (selected == index) filled else outlined,
+                        contentDescription = label,
+                        tint = if (selected == index) HyperPrefs.accent.secondary else Hd.TextLow,
+                    )
+                },
+                label = {
+                    Text(
+                        label,
+                        color = if (selected == index) HyperPrefs.accent.secondary else Hd.TextLow,
+                        fontSize = 11.sp,
+                        fontWeight = if (selected == index) FontWeight.Bold else FontWeight.Medium,
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    indicatorColor = HyperPrefs.accent.primary.copy(alpha = 0.28f),
+                ),
+            )
         }
+    }
+}
+
+@Composable
+private fun LoadingScreen() {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Hd.BackGradient)
+            .statusBarsPadding(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(160.dp))
+        Box(
+            Modifier
+                .size(76.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Brush.linearGradient(listOf(Hd.Accent, Hd.Cyan))),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("H", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
+        }
+        Spacer(Modifier.height(16.dp))
+        Text("HYPERDROID", color = Hd.TextHi, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+        Text("ANDROID VIRTUAL SYSTEM", color = Hd.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Spacer(Modifier.height(40.dp))
+        CircularProgressIndicator(modifier = Modifier.size(26.dp), color = Hd.Accent, strokeWidth = 2.5.dp)
+        Spacer(Modifier.height(14.dp))
+        Text("Analyse automatique de l'appareil…", color = Hd.TextMid, fontSize = 12.sp)
     }
 }
