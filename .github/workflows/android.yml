@@ -30,7 +30,9 @@ jobs:
         run: ./gradlew :app:dependencies --configuration releaseRuntimeClasspath > dependencies-report.txt
 
       - name: Run unit tests (preflight & compatibility logic)
-        run: ./gradlew testReleaseUnitTest --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew testReleaseUnitTest --stacktrace 2>&1 | tee test.log
 
       - name: Build debug APK
         run: |
@@ -41,11 +43,14 @@ jobs:
         if: failure()
         run: |
           {
-            echo "## Kotlin / Gradle errors"
+            echo "## Kotlin / Gradle / test errors"
             echo '```'
-            grep -E "^e: " build.log | head -80
+            grep -E "^e: " build.log 2>/dev/null | head -80
+            grep -E "^e: " test.log 2>/dev/null | head -40
+            grep -E "FAILED|failed, | assertion|Exception" test.log 2>/dev/null | head -40
             echo '```'
-            grep -E "FAILURE|What went wrong" -A 4 build.log | head -20
+            grep -E "FAILURE|What went wrong" -A 6 test.log 2>/dev/null | head -24
+            grep -E "FAILURE|What went wrong" -A 6 build.log 2>/dev/null | head -24
           } >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Commit build diagnostics to branch
@@ -54,8 +59,9 @@ jobs:
           git config user.name "hyperdroid-ci"
           git config user.email "hyperdroid-ci@users.noreply.github.com"
           mkdir -p .ci
-          grep -E "^e: " build.log | head -300 > .ci/last-errors.txt || true
-          tail -150 build.log > .ci/last-build-tail.txt || true
+          cat build.log test.log 2>/dev/null > all.log || true
+          grep -E "^e: |FAILED|AssertionError|ComparisonFailure" all.log | head -300 > .ci/last-errors.txt || true
+          tail -200 all.log > .ci/last-build-tail.txt || true
           if [ -s .ci/last-errors.txt ] || [ -s .ci/last-build-tail.txt ]; then
             git add .ci
             git commit -m "ci: [skip ci] build diagnostics"
