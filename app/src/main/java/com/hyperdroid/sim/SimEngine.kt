@@ -93,6 +93,9 @@ class SimInstance(
         }
     }
 
+    val navModeEffective: SimNavMode
+        get() = if (useNavBar) SimNavMode.NAV_BAR else SimNavMode.GESTURES
+
     fun unlock() {
         lockOpen = false
         bootStage = BootStage.RUNNING

@@ -42,7 +42,6 @@ object PerfController {
 
     /** Bytes currently held by the simulated gallery bitmap cache. */
     var bitmapCacheBytes by mutableStateOf(0)
-        private set
 
     /** MB estimated for running simulated environments (documented formula). */
     var simulatorEstimatedMb by mutableStateOf(0)
@@ -104,7 +103,7 @@ object PerfController {
         // Documented estimation: one running environment costs roughly the
         // Compose UI stack (~22 MB) + its persisted content + a share of the
         // bitmap cache. Displayed to the user as an ESTIMATE, not a measure.
-        simulatorEstimatedMb = activeEnvironmentCount * 22 + (cachedBitmapBytes / (1024 * 1024)).roundToInt() + 4
+        simulatorEstimatedMb = activeEnvironmentCount * 22 + cachedBitmapBytes / (1024 * 1024) + 4
 
         snapshot = MemorySnapshot(
             totalGb = bytesToGb(info.totalMem),

@@ -82,7 +82,7 @@ object SimPackageManager {
     fun packageVersion(entry: OsEntry): String = "1.1.0"
 
     private fun estimateSizeKb(entry: OsEntry): Long =
-        256L + entry.features.size * 12L + entry.settingsSections.size * 8L + entry.bootLines.size * 4L
+        256L + entry.features.size * 12L + entry.modes.size * 16L + entry.description.length / 16L
 
     // ------------------------------------------------------------ installed
 

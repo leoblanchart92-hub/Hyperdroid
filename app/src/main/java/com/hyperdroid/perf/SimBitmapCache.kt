@@ -15,15 +15,15 @@ import kotlinx.coroutines.withContext
  */
 object SimBitmapCache {
 
-    private val cache = object : LruCache<String, Bitmap>(maxCacheMb * 1024 * 1024) {
+    private const val MAX_CACHE_BYTES = 12 * 1024 * 1024
+
+    private val cache = object : LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
         override fun entryRemoved(evicted: Boolean, key: String, old: Bitmap, new: Bitmap?) {
             super.entryRemoved(evicted, key, old, new)
             reportBytes()
         }
     }
-
-    private val maxCacheMb = 12
 
     private fun reportBytes() {
         PerfController.bitmapCacheBytes = cache.size()
@@ -55,7 +55,7 @@ object SimBitmapCache {
         }
         val options = BitmapFactory.Options().apply {
             inSampleSize = sample
-            inConfig = Bitmap.Config.RGB_565
+            inPreferredConfig = Bitmap.Config.RGB_565
         }
         val bitmap = runCatching {
             context.contentResolver.openInputStream(uri)?.use {

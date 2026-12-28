@@ -104,7 +104,7 @@ fun SettingsScreen(
                             Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(if (selected) Hd.AccentGradient else Hd.PanelHi)
+                                .background(if (selected) Hd.AccentGradient else flatBrush(Hd.PanelHi))
                                 .clickable { PerfController.selectMode(perfMode) }
                                 .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center,
@@ -428,3 +428,5 @@ private fun GradientButton(label: String, onClick: () -> Unit) {
         Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
+
+private fun flatBrush(color: Color): Brush = Brush.linearGradient(listOf(color, color))

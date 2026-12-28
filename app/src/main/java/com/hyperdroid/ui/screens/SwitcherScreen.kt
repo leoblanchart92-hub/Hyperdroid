@@ -354,7 +354,7 @@ private fun SwitcherButton(
     Row(
         Modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(if (enabled) gradient else Hd.PanelHi)
+            .background(if (enabled) gradient else flatBrush(Hd.PanelHi))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -370,3 +370,5 @@ private fun SwitcherButton(
         )
     }
 }
+
+private fun flatBrush(color: Color): Brush = Brush.linearGradient(listOf(color, color))

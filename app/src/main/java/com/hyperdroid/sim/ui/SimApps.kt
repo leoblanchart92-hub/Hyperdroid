@@ -889,7 +889,7 @@ private fun SimCallScreen(spec: SimSpec, number: String, onEnd: () -> Unit) {
 // -------------------------------------------------------------------- about
 
 @Composable
-private fun SimAboutApp(spec: SimSpec, instance: SimInstance, appLabel: String, onBack: () -> Unit) {
+fun SimAboutApp(spec: SimSpec, instance: SimInstance, appLabel: String, onBack: () -> Unit) {
     SimAppScaffold(spec, appLabel, onBack) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),

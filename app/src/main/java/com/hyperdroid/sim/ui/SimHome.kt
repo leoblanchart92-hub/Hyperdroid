@@ -165,7 +165,7 @@ fun SimHome(
 }
 
 @Composable
-private fun AppIcon(spec: SimSpec, instance: SimInstance, app: SimApp, onOpenApp: (String) -> Unit, dock: Boolean = false) {
+fun AppIcon(spec: SimSpec, instance: SimInstance, app: SimApp, onOpenApp: (String) -> Unit, dock: Boolean = false) {
     // Real theme support: the Themes app shifts every icon hue (persisted).
     val iconTint = shiftHue(app.tint, instance.themeHueShift)
     Column(

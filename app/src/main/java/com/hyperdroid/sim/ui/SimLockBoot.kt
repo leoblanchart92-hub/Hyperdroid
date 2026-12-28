@@ -392,7 +392,7 @@ fun SimDrawer(spec: SimSpec, instance: SimInstance, apps: List<SimApp>, onOpenAp
             ) {
                 Icon(Icons.Outlined.Search, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(10.dp))
-                androidx.compose.material3.BasicTextField(
+                androidx.compose.foundation.text.BasicTextField(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,

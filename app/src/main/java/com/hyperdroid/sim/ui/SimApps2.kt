@@ -281,7 +281,7 @@ private fun SimBrowserApp(spec: SimSpec, onBack: () -> Unit) {
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                androidx.compose.material3.BasicTextField(
+                androidx.compose.foundation.text.BasicTextField(
                     value = input,
                     onValueChange = { input = it },
                     singleLine = true,
@@ -630,7 +630,7 @@ private fun SimCalendarApp(spec: SimSpec, instance: SimInstance, onBack: () -> U
                 val key = "%04d-%02d-%02d".format(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, day)
                 Text("Événement du $day", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(6.dp))
-                androidx.compose.material3.BasicTextField(
+                androidx.compose.foundation.text.BasicTextField(
                     value = eventText,
                     onValueChange = { eventText = it },
                     textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 13.sp),
@@ -695,7 +695,7 @@ private fun SimContactsApp(spec: SimSpec, instance: SimInstance, onBack: () -> U
     SimAppScaffold2(spec, "Contacts", onBack) {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.BasicTextField(
+                androidx.compose.foundation.text.BasicTextField(
                     value = newName,
                     onValueChange = { newName = it },
                     textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 13.sp),
@@ -703,7 +703,7 @@ private fun SimContactsApp(spec: SimSpec, instance: SimInstance, onBack: () -> U
                     decorationBox = { inner -> if (newName.isBlank()) Text("Nom", color = Color.White.copy(alpha = 0.4f), fontSize = 13.sp); inner },
                 )
                 Spacer(Modifier.width(8.dp))
-                androidx.compose.material3.BasicTextField(
+                androidx.compose.foundation.text.BasicTextField(
                     value = newNumber,
                     onValueChange = { newNumber = it },
                     textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 13.sp),
