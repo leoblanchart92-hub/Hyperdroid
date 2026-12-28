@@ -115,12 +115,13 @@ fun SwitcherScreen(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Pré-vol : mémoire disponible " + (snap?.availableFractionPercent?.toString() ?: "?") + "%",
+                    "Pré-vol au lancement : " + (snap?.availableFractionPercent?.toString() ?: "?") + "% de mémoire libre (mesure fraîche)",
                     color = Hd.TextHi, fontSize = 12.sp, fontWeight = FontWeight.Medium,
                 )
                 Text(
-                    "Profil appliqué : " + PerfController.effectiveQuality().profile.label +
-                        (if (PerfController.effectiveQuality().autoAdjusted) " (adapté AUTO)" else ""),
+                    "Profil : " + PerfController.effectiveQuality().profile.label +
+                        (if (PerfController.effectiveQuality().autoAdjusted) " (adapté)" else "") +
+                        " — repli Ultra Lite automatique si la mémoire est tendue",
                     color = Hd.TextMid, fontSize = 11.sp,
                 )
             }

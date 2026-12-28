@@ -85,13 +85,15 @@ fun SettingsScreen(
         Panel {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val modes = listOf<com.hyperdroid.perf.PerfMode>(
+                    com.hyperdroid.perf.PerfMode.Fixed(com.hyperdroid.perf.PerformanceProfile.ULTRA_LITE),
                     com.hyperdroid.perf.PerfMode.Fixed(com.hyperdroid.perf.PerformanceProfile.LITE),
                     com.hyperdroid.perf.PerfMode.Fixed(com.hyperdroid.perf.PerformanceProfile.BALANCED),
                     com.hyperdroid.perf.PerfMode.Fixed(com.hyperdroid.perf.PerformanceProfile.HIGH_FIDELITY),
                     com.hyperdroid.perf.PerfMode.Auto,
                 )
-                val labels = listOf("Lite", "Équilibré", "Haute fidélité", "Auto")
+                val labels = listOf("Ultra", "Lite", "Équilibré", "Fidèle", "Auto")
                 val descriptions = listOf(
+                    "Rendu minimal mais soigné — démarre même avec très peu de mémoire libre",
                     "Animations simplifiées, images allégées",
                     "Compromis standard",
                     "Effets avancés, plus de mémoire",
@@ -120,11 +122,12 @@ fun SettingsScreen(
                 val selectedIndex = when (val m = PerfController.mode) {
                     is com.hyperdroid.perf.PerfMode.Fixed ->
                         when (m.profile) {
-                            com.hyperdroid.perf.PerformanceProfile.LITE -> 0
-                            com.hyperdroid.perf.PerformanceProfile.BALANCED -> 1
-                            com.hyperdroid.perf.PerformanceProfile.HIGH_FIDELITY -> 2
+                            com.hyperdroid.perf.PerformanceProfile.ULTRA_LITE -> 0
+                            com.hyperdroid.perf.PerformanceProfile.LITE -> 1
+                            com.hyperdroid.perf.PerformanceProfile.BALANCED -> 2
+                            com.hyperdroid.perf.PerformanceProfile.HIGH_FIDELITY -> 3
                         }
-                    com.hyperdroid.perf.PerfMode.Auto -> 3
+                    com.hyperdroid.perf.PerfMode.Auto -> 4
                 }
                 Text(descriptions[selectedIndex], color = Hd.TextLow, fontSize = 11.sp)
 

@@ -8,14 +8,34 @@ changer de téléphone.
 > Hyperdroid n'installe jamais de système réel, ne modifie aucun firmware, ne débloque
 > aucun bootloader et ne demande aucun root.
 
-## Fonctionnalités (v1.1.0)
+## Fonctionnalités (v1.2.0)
 
-### Optimisation mémoire (prioritaire)
-- **3 profils** réellement appliqués au rendu : Lite / Équilibré / Haute fidélité
-  (calques de fond d'écran, taille de décodage image, complexité d'animation, transitions).
-- **Mode Auto** : mesure mémoire réelle toutes les 2,5 s (MemoryInfo + PSS du processus),
-  dégradation automatique sous pression, avertissement visible, vidage du cache via
-  `onTrimMemory`. Hyperdroid observe la RAM — il ne la réserve pas.
+### Correctif RAM — le simulateur démarre enfin (prioritaire)
+- **Le bug v1.0/v1.1** : l'exigence RAM (3 Go) était comparée à la mémoire
+  *disponible* — un seuil qu'un téléphone sain ne satisfait jamais (2–3,5 Go
+  disponibles en régime normal). Tous les lancements étaient donc refusés.
+- **Le correctif** : exigence RAM = mémoire **totale** de l'appareil ; la mémoire
+  disponible n'intervient que dans le **pré-vol au lancement** (échantillon frais,
+  coût incrémental par profil documenté, caches récupérables déduits sans jamais
+  gonfler la RAM système, crédit des environnements suspendus).
+- **Aucun blocage injustifié** : repli automatique en Ultra Lite + avertissement ;
+  blocage uniquement si même Ultra Lite ne peut pas démarrer en sécurité.
+- **9 tests unitaires JVM** de cette logique exécutés par la CI.
+
+### Design « Aurora »
+- Design system complet : fonds profonds, dégradés aurora violet/bleu/magenta,
+  cartes verre à bordure fine, orbe lumineuse, hiérarchie typographique stricte.
+- Accueil repensé : branding, appareil détecté, mémoire en direct, environnements
+  récents à reprendre, recommandations avec aperçus réels, version affichée.
+- Trois onglets inchangés : **Accueil / Téléphone / Paramètres**.
+
+### Optimisation mémoire
+- **4 profils** réellement appliqués au rendu : Ultra Lite / Lite / Équilibré /
+  Haute fidélité (calques de fond d'écran, taille de décodage image, complexité
+  d'animation, transitions).
+- **Mode Auto** : mesure mémoire réelle toutes les 2,5 s (MemoryInfo + PSS du
+  processus), dégradation automatique sous pression, avertissement visible, vidage
+  du cache via `onTrimMemory`. Hyperdroid observe la RAM — il ne la réserve pas.
 - **Cycle de vie des simulations** : suspension = état persisté + instance libérée ;
   reprise = restauration. Un seul environnement lourd à la fois.
 - Cache d'images LRU borné (12 Mo) partagé galerie ↔ contrôleur de performance.

@@ -30,8 +30,16 @@ data class CompatReport(
 
 /**
  * Evaluates a catalogue entry against the detected device BEFORE any
- * environment is launched. Explanations are mandatory whenever something
- * cannot run.
+ * environment is launched.
+ *
+ * v1.2.0 fix — the historical bug that blocked every launch on 8 GB phones:
+ * the RAM requirement was compared against *currently available* RAM. On a
+ * healthy Android device, available RAM normally fluctuates between ~2 and
+ * ~3.5 GB (the system and other apps legitimately use the rest), so a
+ * "3 GB available" gate could never pass. The catalogue RAM figure describes
+ * the TOTAL device memory, and that is what we check. Current available RAM
+ * is only used for the launch-time preflight
+ * (see com.hyperdroid.perf.LaunchPreflight), never as a hard gate here.
  */
 object CompatibilityEngine {
 
@@ -45,11 +53,19 @@ object CompatibilityEngine {
             if (archOk) "Architecture détectée : ${profile.abi}" else "Architecture ${profile.abi} non prise en charge",
         )
 
-        val ramOk = profile.availableRamGb >= entry.minRamGb
+        // TOTAL device RAM — the catalogue requirement is about hardware class.
+        val totalRamOk = profile.totalRamGb >= entry.minRamGb
         checks += CompatCheck(
-            "Mémoire disponible",
-            ramOk,
-            "%.1f Go disponibles — %.1f Go requis".format(profile.availableRamGb, entry.minRamGb),
+            "Mémoire totale de l'appareil",
+            totalRamOk,
+            "%.1f Go au total — %.1f Go requis".format(profile.totalRamGb, entry.minRamGb),
+        )
+
+        // Informational only: current availability feeds the launch preflight.
+        checks += CompatCheck(
+            "Mémoire disponible maintenant",
+            null,
+            "%.1f Go libres — utilisée au moment du lancement, jamais un critère d'exclusion".format(profile.availableRamGb),
         )
 
         val storageOk = profile.availableStorageGb >= entry.minStorageGb
@@ -67,23 +83,24 @@ object CompatibilityEngine {
         )
 
         val virt = profile.virtualization
-        val virtCheck = CompatCheck(
-            "Hyperviseur matériel",
-            when (virt.level) {
-                VirtualizationLevel.LIKELY -> true
-                VirtualizationLevel.INDICATIVE -> null
-                VirtualizationLevel.UNAVAILABLE -> false
-            },
-            virt.level.label,
-        )
         if (entry.modes.contains(ExperienceMode.VIRTUALISATION)) {
-            checks += virtCheck
+            checks += CompatCheck(
+                "Hyperviseur matériel",
+                when (virt.level) {
+                    VirtualizationLevel.LIKELY -> true
+                    VirtualizationLevel.INDICATIVE -> null
+                    VirtualizationLevel.UNAVAILABLE -> false
+                },
+                virt.level.label,
+            )
         }
 
-        val hardFail = !archOk || !apiOk || profile.availableRamGb < entry.minRamGb / 2f
-        val canSimulate = archOk && apiOk && ramOk && storageOk
+        // Genuine incapacity only: wrong architecture, unsupported API level,
+        // or a device whose TOTAL memory cannot host the environment at all.
+        val hardFail = !archOk || !apiOk || !totalRamOk
+        val canSimulate = archOk && apiOk && totalRamOk && storageOk
         val canVirtualize = entry.modes.contains(ExperienceMode.VIRTUALISATION) &&
-            virt.level == VirtualizationLevel.LIKELY && ramOk && storageOk
+            virt.level == VirtualizationLevel.LIKELY && storageOk
 
         val verdict = when {
             hardFail -> CompatVerdict.INCOMPATIBLE
@@ -99,9 +116,9 @@ object CompatibilityEngine {
             CompatVerdict.SIMULATION_ONLY ->
                 "Simulation complète possible. La virtualisation réelle n'est pas disponible sur cet appareil (${virt.level.label.lowercase()})."
             CompatVerdict.PARTIAL ->
-                "Ressources limitées : le simulateur démarrera, mais l'expérience peut être moins fluide."
+                "Stockage insuffisant : libérez de l'espace avant de lancer cet environnement."
             CompatVerdict.INCOMPATIBLE ->
-                "Cet environnement ne peut pas démarrer sur cet appareil. Vérifiez les points ci-dessous."
+                "Cet environnement ne peut pas fonctionner sur cet appareil (architecture, version Android ou mémoire totale)."
         }
 
         return CompatReport(entry, verdict, headline, checks, canSimulate, canVirtualize)
