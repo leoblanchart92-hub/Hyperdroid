@@ -10,6 +10,10 @@ import androidx.compose.runtime.setValue
  * transition style. Nothing here is decorative advertising.
  */
 enum class PerformanceProfile(val label: String, val description: String) {
+    ULTRA_LITE(
+        "Ultra Lite",
+        "Rendu minimal mais soigné : un seul calque de fond, boot statique, images 64 px, aucune transition. Conçu pour démarrer même quand la mémoire libre est très faible.",
+    ),
     LITE(
         "Lite",
         "Animations simplifiées, fonds d'écran allégés, images décodées en basse résolution. Idéal si la mémoire disponible est faible.",
@@ -41,6 +45,7 @@ data class PerfQuality(
 ) {
     companion object {
         fun forProfile(profile: PerformanceProfile, autoAdjusted: Boolean = false) = when (profile) {
+            PerformanceProfile.ULTRA_LITE -> PerfQuality(profile, autoAdjusted, wallpaperLayers = 1, imageDecodePx = 64, richBootAnimation = false, screenTransitions = false, glowEffects = false)
             PerformanceProfile.LITE -> PerfQuality(profile, autoAdjusted, wallpaperLayers = 2, imageDecodePx = 96, richBootAnimation = false, screenTransitions = false, glowEffects = false)
             PerformanceProfile.BALANCED -> PerfQuality(profile, autoAdjusted, wallpaperLayers = 3, imageDecodePx = 160, richBootAnimation = true, screenTransitions = true, glowEffects = false)
             PerformanceProfile.HIGH_FIDELITY -> PerfQuality(profile, autoAdjusted, wallpaperLayers = 4, imageDecodePx = 256, richBootAnimation = true, screenTransitions = true, glowEffects = true)
@@ -56,6 +61,8 @@ data class PerfQuality(
 data class MemorySnapshot(
     val totalGb: Float,
     val availableGb: Float,
+    /** Raw availability in bytes, straight from ActivityManager.MemoryInfo. */
+    val availableBytes: Long,
     val availableFraction: Float,
     val systemLowMemory: Boolean,
     val hyperdroidPssMb: Int,

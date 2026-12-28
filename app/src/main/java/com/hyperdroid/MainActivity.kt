@@ -109,6 +109,25 @@ fun AppRoot() {
     var profile by remember { mutableStateOf<DeviceProfile?>(null) }
     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
     val updateState = remember { UpdateState() }
+    var launchBlockedNotice by remember { mutableStateOf<String?>(null) }
+
+    /**
+     * v1.2.0 launch pipeline: fresh memory preflight → (optional) forced
+     * Ultra Lite → single-environment enforcement → boot. The preflight can
+     * only refuse when even ULTRA LITE cannot run safely; it never blocks on
+     * total-RAM class checks (see CompatibilityEngine).
+     */
+    fun launchEnvironment(entryId: String) {
+        val entry = OsCatalog.byId(entryId) ?: return
+        val requested = com.hyperdroid.perf.PerfController.effectiveQuality().profile
+        val decision = com.hyperdroid.perf.LaunchPreflight.preflight(context.applicationContext, requested)
+        if (!decision.allowed) {
+            launchBlockedNotice = decision.notice
+            return
+        }
+        com.hyperdroid.sim.SimEngine.ensureOnlyActive(context.applicationContext, entry.id)
+        screen = Screen.Simulation(entry.id)
+    }
 
     // Automatic device detection at startup, then automatic update check.
     LaunchedEffect(Unit) {
@@ -157,10 +176,11 @@ fun AppRoot() {
                     when (val s = screen) {
                         is Screen.Home -> HomeScreen(
                             profile = current!!,
-                            onOpenCatalog = { screen = Screen.Catalog },
                             onOpenSwitcher = { screen = Screen.Switcher },
-                            onOpenOs = { screen = Screen.OsDetail(it) },
+                            onOpenCatalog = { screen = Screen.Catalog },
                             onOpenVirtualization = { screen = Screen.Virtualization },
+                            onOpenOs = { screen = Screen.OsDetail(it) },
+                            onResumeEnvironment = { launchEnvironment(it) },
                         )
                         is Screen.Phone -> PhoneScreen(current!!)
                         is Screen.Settings -> SettingsScreen(
@@ -171,16 +191,13 @@ fun AppRoot() {
                         is Screen.Switcher -> SwitcherScreen(
                             profile = current!!,
                             onBack = { screen = Screen.Home },
-                            onLaunch = { entry ->
-                                com.hyperdroid.sim.SimEngine.ensureOnlyActive(context.applicationContext, entry.id)
-                                screen = Screen.Simulation(entry.id)
-                            },
+                            onLaunch = { launchEnvironment(it.id) },
                         )
                         is Screen.OsDetail -> OsDetailScreen(
                             profile = current!!,
                             entryId = s.osId,
                             onBack = { screen = Screen.Catalog },
-                            onLaunchSimulation = { screen = Screen.Simulation(it.id) },
+                            onLaunchSimulation = { launchEnvironment(it.id) },
                             onOpenVirtualization = { screen = Screen.Virtualization },
                         )
                         is Screen.Virtualization -> VirtualizationScreen(current!!, onBack = { screen = Screen.Home })
@@ -218,6 +235,25 @@ fun AppRoot() {
                     },
                 )
             }
+        }
+
+        // Honest blocked-launch dialog: only shown when even Ultra Lite
+        // cannot run safely — never for total-RAM class checks.
+        val blocked = launchBlockedNotice
+        if (blocked != null) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { launchBlockedNotice = null },
+                containerColor = Hd.Panel,
+                titleContentColor = Hd.TextHi,
+                textContentColor = Hd.TextMid,
+                title = { Text("Lancement impossible") },
+                text = { Text(blocked) },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = { launchBlockedNotice = null }) {
+                        Text("Compris", color = Hd.Cyan)
+                    }
+                },
+            )
         }
     }
 }
@@ -269,15 +305,7 @@ private fun LoadingScreen() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(160.dp))
-        Box(
-            Modifier
-                .size(76.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(Brush.linearGradient(listOf(Hd.Accent, Hd.Cyan))),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("H", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
-        }
+        com.hyperdroid.ui.theme.AuroraOrb(86)
         Spacer(Modifier.height(16.dp))
         Text("HYPERDROID", color = Hd.TextHi, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
         Text("ANDROID VIRTUAL SYSTEM", color = Hd.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)

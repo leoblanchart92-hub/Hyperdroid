@@ -16,45 +16,86 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.RocketLaunch
-import androidx.compose.material.icons.outlined.SdStorage
 import androidx.compose.material.icons.outlined.SwapHorizontalCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hyperdroid.catalog.ExperienceMode
 import com.hyperdroid.catalog.OsCatalog
 import com.hyperdroid.compat.CompatibilityEngine
 import com.hyperdroid.device.DeviceProfile
+import com.hyperdroid.perf.PerfController
+import com.hyperdroid.sim.SimEngine
+import com.hyperdroid.sim.SimRunState
+import com.hyperdroid.sim.SimPackageManager
+import com.hyperdroid.sim.ui.SimWallpaperPreview
+import com.hyperdroid.sim.SimSpecs
+import com.hyperdroid.ui.theme.AuroraOrb
+import com.hyperdroid.ui.theme.GlassCard
+import com.hyperdroid.ui.theme.GradientButton
 import com.hyperdroid.ui.theme.Hd
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.hyperdroid.ui.theme.SectionHeader
+import com.hyperdroid.ui.theme.StatPill
+import com.hyperdroid.ui.theme.NoticeBanner
+import com.hyperdroid.update.UpdateManager
 
+/**
+ * Accueil — v1.2.0 Aurora redesign. Branding, detected device, live memory
+ * status, resumable environments, recommendations and quick launch, all on
+ * one premium dashboard without clutter.
+ */
 @Composable
 fun HomeScreen(
     profile: DeviceProfile,
-    onOpenCatalog: () -> Unit,
     onOpenSwitcher: () -> Unit,
-    onOpenOs: (String) -> Unit,
+    onOpenCatalog: () -> Unit,
     onOpenVirtualization: () -> Unit,
+    onOpenOs: (String) -> Unit,
+    onResumeEnvironment: (String) -> Unit,
 ) {
+    val context = LocalContext.current
+    val version = remember { UpdateManager.currentVersion(context) }
+
+    // Live memory status (same real sampler as the Téléphone dashboard).
+    var memTick by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(3_000)
+            PerfController.sampleMemory(
+                context.applicationContext,
+                activeEnvironmentCount = SimEngine.runningEnvironmentCount(),
+                cachedBitmapBytes = com.hyperdroid.perf.SimBitmapCache.currentBytes(),
+            )
+            memTick++
+        }
+    }
+    val runStates = remember(memTick) { SimEngine.loadPersistedStates(context) }
+    val resumable = runStates.filterValues { it == SimRunState.SUSPENDED }.keys
+        .mapNotNull { OsCatalog.byId(it) }
+        .take(3)
+
     Column(
         Modifier
             .fillMaxSize()
@@ -64,10 +105,12 @@ fun HomeScreen(
             .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // ---- Header
+        // ---- Brand header
         Row(verticalAlignment = Alignment.CenterVertically) {
+            AuroraOrb(52)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("HYPERDROID", color = Hd.TextHi, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                Text("HYPERDROID", color = Hd.TextHi, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
                 Text(
                     "SIMULATION & VIRTUALISATION MOBILE",
                     color = Hd.Cyan,
@@ -82,223 +125,225 @@ fun HomeScreen(
                     .background(Hd.PanelHi)
                     .padding(horizontal = 10.dp, vertical = 5.dp),
             ) {
-                Text("Bienvenue", color = Hd.TextMid, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text("v$version", color = Hd.TextMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
 
-        // ---- Welcome
-        Text(
-            greeting() + " ! Votre téléphone est analysé automatiquement.",
-            color = Hd.TextMid,
-            fontSize = 13.sp,
-            lineHeight = 19.sp,
+        // ---- Device hero: detected model + current OS with real wallpaper tint
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(Hd.CardShape)
+                .background(Hd.HorizonGradient)
+                .padding(18.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Brush.linearGradient(listOf(profile.distribution.tint, profile.distribution.tint.copy(alpha = 0.55f)))),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(profile.distribution.monogram, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(profile.model, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "${profile.distribution.displayName} • ${profile.osVersion}",
+                            color = Color.White.copy(alpha = 0.8f),
+                            fontSize = 11.sp,
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color.White.copy(alpha = 0.16f))
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                    ) {
+                        Text("SYSTÈME ACTUEL", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatPill("RAM totale", "%.0f Go".format(profile.totalRamGb))
+                    StatPill("API", profile.apiLevel.toString())
+                    StatPill("SoC", profile.socModel.take(14))
+                }
+            }
+        }
+
+        // ---- Live memory status (real values, estimate labeled as such)
+        SectionHeader("Mémoire en direct")
+        GlassCard {
+            val snap = PerfController.snapshot
+            if (snap != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Memory, null, tint = Hd.Cyan, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "%.1f Go libres sur %.1f Go".format(snap.availableGb, snap.totalGb),
+                            color = Hd.TextHi, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            "Hyperdroid ${snap.hyperdroidPssMb} Mo • Simulateur ≈ ${SimEngine.estimatedMemoryMb()} Mo (estimation)",
+                            color = Hd.TextLow, fontSize = 10.sp,
+                        )
+                    }
+                    Text(
+                        "${snap.availableFractionPercent}%",
+                        color = if (snap.availableFraction < 0.25f) Hd.Warn else Hd.Ok,
+                        fontSize = 16.sp, fontWeight = FontWeight.Black,
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Hd.PanelHi),
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth(snap.availableFraction.coerceIn(0.03f, 1f))
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(
+                                if (snap.availableFraction < 0.25f) Hd.Warn else Hd.AccentGradient,
+                            ),
+                    )
+                }
+                val quality = PerfController.effectiveQuality()
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Profil actif : ${quality.profile.label}" + if (quality.autoAdjusted) " (adapté automatiquement)" else "",
+                    color = Hd.TextMid, fontSize = 11.sp,
+                )
+            } else {
+                Text("Premier échantillon mémoire…", color = Hd.TextLow, fontSize = 12.sp)
+            }
+        }
+
+        // ---- Quick launch (OS Switcher)
+        GradientButton(
+            label = "Changer de système — OS Switcher",
+            leading = { Icon(Icons.Outlined.SwapHorizontalCircle, null, tint = Color.White, modifier = Modifier.size(20.dp)) },
+            modifier = Modifier.fillMaxWidth(),
+            gradient = Hd.AuroraGradient,
+            onClick = onOpenSwitcher,
         )
 
-        // ---- Detected OS hero
-        SectionLabel("Système détecté")
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(Hd.PanelGradient)
-                .padding(18.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(54.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Brush.linearGradient(listOf(profile.distribution.tint, profile.distribution.tint.copy(alpha = 0.6f)))),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(profile.distribution.monogram, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(profile.distribution.displayName, color = Hd.TextHi, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        profile.osVersion,
-                        color = Hd.TextMid,
-                        fontSize = 12.sp,
-                    )
-                    Text(
-                        "${profile.model} • Android ${profile.androidVersion}",
-                        color = Hd.TextLow,
-                        fontSize = 11.sp,
-                    )
-                }
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Hd.Ok.copy(alpha = 0.15f))
-                        .padding(horizontal = 9.dp, vertical = 4.dp),
-                ) {
-                    Text("SYSTÈME ACTUEL", color = Hd.Ok, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        // ---- Resumable environments (recent)
+        if (resumable.isNotEmpty()) {
+            SectionHeader("Environnements récents — reprendre")
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                resumable.forEach { entry ->
+                    Box(
+                        Modifier
+                            .width(200.dp)
+                            .clip(Hd.CardShape)
+                            .background(Hd.Panel)
+                            .clickable { onResumeEnvironment(entry.id) },
+                    ) {
+                        SimWallpaperPreview(SimSpecs.forOs(entry.id), Modifier.fillMaxWidth().height(64.dp))
+                        Box(Modifier.fillMaxWidth().height(64.dp).background(Color.Black.copy(alpha = 0.35f)))
+                        Row(
+                            Modifier.align(Alignment.BottomStart).padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Outlined.History, null, tint = Color.White, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(entry.displayName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Box(
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(8.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Hd.Cyan.copy(alpha = 0.3f))
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                        ) {
+                            Text("SUSPENDU", color = Hd.Cyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
         }
 
-        // ---- Quick access to the simulator (OS Switcher, v1.1.0)
-        SectionLabel("Accès rapide au simulateur")
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(Hd.AccentGradient)
-                .clickable(onClick = onOpenSwitcher)
-                .padding(18.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.SwapHorizontalCircle, null, tint = Color.White, modifier = Modifier.size(26.dp))
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Changer de système — OS Switcher", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        "${OsCatalog.all.size} environnements : installer, mettre à jour, démarrer",
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 11.sp,
-                    )
-                }
-                Icon(Icons.Outlined.ChevronRight, null, tint = Color.White, modifier = Modifier.size(20.dp))
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Hd.Panel)
-                    .clickable(onClick = onOpenCatalog)
-                    .padding(vertical = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("Catalogue détaillé", color = Hd.TextMid, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            }
-            Box(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Hd.Panel)
-                    .clickable(onClick = onOpenVirtualization)
-                    .padding(vertical = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("Virtualisation réelle", color = Hd.TextMid, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            }
-        }
-
-        // ---- Recommended alternative systems (current one excluded)
-        SectionLabel("Recommandés pour votre appareil")
+        // ---- Recommended alternatives (current system excluded)
+        SectionHeader("Recommandés pour votre appareil")
         Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OsCatalog.recommendedFor(profile).forEach { entry ->
                 val report = CompatibilityEngine.evaluate(profile, entry)
                 Column(
                     Modifier
-                        .width(190.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .width(196.dp)
+                        .clip(Hd.CardShape)
                         .background(Hd.Panel)
                         .clickable { onOpenOs(entry.id) }
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OsLogoTile(entry, 40)
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text(entry.displayName, color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                            Text(entry.maker, color = Hd.TextLow, fontSize = 10.sp)
-                        }
+                    Box {
+                        SimWallpaperPreview(SimSpecs.forOs(entry.id), Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(14.dp)))
+                        Box(Modifier.fillMaxWidth().height(56.dp).background(Color.Black.copy(alpha = 0.3f)))
+                        OsLogoTile(entry, 34, Modifier.align(Alignment.Center))
                     }
+                    Text(entry.displayName, color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(
-                        entry.features.take(2).joinToString(" • "),
-                        color = Hd.TextMid,
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
-                        maxLines = 2,
+                        "${entry.maker} • v${entry.versionLabel}",
+                        color = Hd.TextLow, fontSize = 10.sp,
                     )
                     CompatBadge(report.verdict)
                 }
             }
         }
 
-        // ---- Phone snapshot
-        SectionLabel("Votre téléphone")
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(Hd.Panel)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatChip(Icons.Outlined.Memory, "%.1f Go RAM libre".format(profile.availableRamGb))
-                StatChip(Icons.Outlined.SdStorage, "%.1f Go libres".format(profile.availableStorageGb))
+        // ---- Secondary actions
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(Hd.SmallShape)
+                    .background(Hd.Panel)
+                    .clickable(onClick = onOpenCatalog)
+                    .padding(vertical = 13.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text("Catalogue détaillé", color = Hd.TextMid, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(Hd.SmallShape)
+                    .background(Hd.Panel)
+                    .clickable(onClick = onOpenVirtualization)
+                    .padding(vertical = 13.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.RocketLaunch, null, tint = Hd.Cyan, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Virtualisation", color = Hd.TextMid, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatChip(Icons.Outlined.Bolt, "API ${profile.apiLevel}")
-                StatChip(
-                    Icons.Outlined.Info,
-                    profile.batteryPercent?.let { "Batterie $it%" } ?: "Batterie n/d",
-                )
-            }
-            ValueRow("Processeur", profile.socModel)
-            ValueRow("Architecture", profile.abi)
         }
 
-        // ---- Virtualization teaser
-        SectionLabel("Virtualisation réelle")
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(Hd.Panel)
-                .clickable(onClick = onOpenVirtualization)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.RocketLaunch, null, tint = Hd.Cyan, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(profile.virtualization.level.label, color = Hd.TextHi, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Icon(Icons.Outlined.ChevronRight, null, tint = Hd.TextLow, modifier = Modifier.size(18.dp))
-            }
-            Text(
-                "Diagnostic complet de l'hyperviseur matériel, de l'AVF et des ressources.",
-                color = Hd.TextLow,
-                fontSize = 11.sp,
-                lineHeight = 15.sp,
-            )
+        // ---- AUTO notice if the perf controller flagged pressure
+        PerfController.autoNotice?.let {
+            NoticeBanner(it, Hd.Warn)
         }
-    }
-}
 
-private fun greeting(): String {
-    val hour = SimpleDateFormat("H", Locale.getDefault()).format(Date()).toIntOrNull() ?: 12
-    return when (hour) {
-        in 6..11 -> "Bonjour"
-        in 12..17 -> "Bon après-midi"
-        in 18..22 -> "Bonsoir"
-        else -> "Bonne nuit"
-    }
-}
-
-@Composable
-private fun StatChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
-    Row(
-        Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(Hd.PanelHi)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = Hd.Cyan, modifier = Modifier.size(15.dp))
-        Spacer(Modifier.width(7.dp))
-        Text(label, color = Hd.TextHi, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        Text(
+            "Hyperdroid v$version — les simulations restent des simulations : aucun système réel n'est jamais installé.",
+            color = Hd.TextLow, fontSize = 10.sp, lineHeight = 14.sp,
+        )
     }
 }

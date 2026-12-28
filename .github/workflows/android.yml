@@ -29,6 +29,9 @@ jobs:
       - name: Check Gradle dependencies resolve
         run: ./gradlew :app:dependencies --configuration releaseRuntimeClasspath > dependencies-report.txt
 
+      - name: Run unit tests (preflight & compatibility logic)
+        run: ./gradlew testReleaseUnitTest --stacktrace
+
       - name: Build debug APK
         run: |
           set -o pipefail

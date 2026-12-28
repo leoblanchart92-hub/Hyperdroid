@@ -150,6 +150,11 @@ fun PhoneScreen(profile: DeviceProfile) {
                 ValueRow("Simulateur (estimation documentée)", "${com.hyperdroid.sim.SimEngine.estimatedMemoryMb()} Mo — estimation")
                 ValueRow("Environnements résidents", com.hyperdroid.sim.SimEngine.runningEnvironmentCount().toString())
                 ValueRow("Cache images", "${com.hyperdroid.perf.PerfController.bitmapCacheBytes / (1024 * 1024)} Mo")
+                ValueRow(
+                    "Profil actuel",
+                    com.hyperdroid.perf.PerfController.effectiveQuality().profile.label +
+                        (if (com.hyperdroid.perf.PerfController.effectiveQuality().autoAdjusted) " (adapté)" else ""),
+                )
                 ValueRow("Batterie (température)", batteryTemperatureLabel(context))
                 if (snap.pressure == com.hyperdroid.perf.MemoryPressure.CRITICAL) {
                     Text(

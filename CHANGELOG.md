@@ -3,6 +3,42 @@
 Toutes les versions suivent le versionnage sémantique. Les sections ci-dessous sont
 reprises automatiquement dans les GitHub Releases.
 
+## [1.2.0] — 2026-12-28
+
+### Corrigé — le simulateur refuse de démarrer (blocage RAM)
+- **Cause racine identifiée** : l'exigence RAM du catalogue (3 Go) était comparée à la
+  mémoire *disponible* à l'instant T. Or un téléphone Android sain conserve
+  normalement 2 à 3,5 Go *disponibles* — un seuil « disponible ≥ 3 Go » ne passe donc
+  jamais. Sur un HONOR 600 (8 Go), tous les environnements étaient refusés.
+- **Correctif** : l'exigence RAM du catalogue décrit la mémoire **totale** de
+  l'appareil ; c'est désormais ce qui est vérifié (jamais la disponibilité courante).
+- Le pré-vol de lancement (nouveau) mesure la mémoire **au moment du lancement**
+  (échantillon frais), estime le coût incrémental du profil choisi (25–150 Mo,
+  formule documentée), déduit nos caches récupérables (sans jamais les compter
+  comme de la RAM système) et crédite la mémoire rendue par la suspension des
+  environnements résidents.
+- **Aucun bouton désactivé à cause de la RAM disponible** : repli automatique en
+  **Ultra Lite** avec avertissement visible ; blocage uniquement si même Ultra Lite
+  ne peut pas démarrer en sécurité (< ~180 Mo de réserve), avec explication.
+- 9 tests unitaires JVM de la logique de pré-vol exécutés par la CI
+  (testReleaseUnitTest) — la règle « le cache ne gonfle jamais la RAM système »
+  est testée explicitement.
+
+### Ajouté
+- **Profil ULTRA LITE** : 1 calque de fond d'écran, boot statique, décodage 64 px,
+  zéro transition, zéro éclat — mais interface conservée et soignée.
+- **Redesign complet « Aurora »** : nouveau design system (fonds profonds,
+  dégradés aurora violet/bleu/magenta, cartes verre à bordure fine, orbite lumineuse),
+  Accueil repensé (branding, appareil détecté, mémoire en direct, reprise des
+  environnements récents, recommandations avec aperçus de fond d'écran, version),
+  écran de chargement à orbe, OS Switcher avec bandeau de pré-vol explicite.
+- Monitoring : profil actuel affiché dans Téléphone et sur l'Accueil.
+
+### Conservé
+- Détection automatique, catalogue, moteur de compatibilité, gestionnaire de paquets,
+  mises à jour automatiques, identité de signature (compatibilité v1.0.0 → v1.1.0
+  → v1.2.0), sonde de virtualisation honnête, trois onglets Accueil/Téléphone/Paramètres.
+
 ## [1.1.0] — 2026-12-28
 
 ### Ajouté

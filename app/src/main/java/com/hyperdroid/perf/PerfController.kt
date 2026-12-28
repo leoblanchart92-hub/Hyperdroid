@@ -56,9 +56,31 @@ object PerfController {
 
     fun selectMode(value: PerfMode) {
         mode = value
+        forcedProfile = null
         prefs?.edit()?.putString("mode", modeToSaved(value))?.apply()
         autoDegraded = false
         autoNotice = null
+    }
+
+    /**
+     * One-shot profile override set by the launch preflight when memory is
+     * tight. It applies to the next simulated environment and is cleared when
+     * the user changes the mode or starts another launch with headroom.
+     */
+    var forcedProfile by mutableStateOf<PerformanceProfile?>(null)
+        private set
+
+    fun forceProfileOnce(profile: PerformanceProfile) {
+        forcedProfile = profile
+    }
+
+    fun clearForcedProfile() {
+        forcedProfile = null
+    }
+
+    /** Publishes a transient user-visible notice (used by the preflight). */
+    fun publishNotice(text: String?) {
+        autoNotice = text
     }
 
     private fun modeToSaved(value: PerfMode): String = when (value) {
@@ -70,18 +92,23 @@ object PerfController {
         runCatching { PerformanceProfile.valueOf(saved) }.getOrDefault(PerformanceProfile.BALANCED)
 
     /**
-     * The quality actually used right now: the fixed profile, or the AUTO
-     * decision based on the latest memory sample.
+     * The quality actually used right now: a preflight-forced profile takes
+     * precedence, then the fixed profile, then the AUTO decision based on the
+     * latest memory sample.
      */
     fun effectiveQuality(): PerfQuality {
         val snap = snapshot
+        forcedProfile?.let {
+            return PerfQuality.forProfile(it, autoAdjusted = true)
+        }
         return when (mode) {
             is PerfMode.Fixed -> PerfQuality.forProfile((mode as PerfMode.Fixed).profile)
             PerfMode.Auto -> {
                 val profile = when (snap?.pressure) {
                     null, MemoryPressure.NORMAL -> PerformanceProfile.HIGH_FIDELITY
                     MemoryPressure.MODERATE -> PerformanceProfile.BALANCED
-                    else -> PerformanceProfile.LITE
+                    MemoryPressure.HIGH -> PerformanceProfile.LITE
+                    MemoryPressure.CRITICAL -> PerformanceProfile.ULTRA_LITE
                 }
                 PerfQuality.forProfile(profile, autoAdjusted = profile != PerformanceProfile.HIGH_FIDELITY)
             }
@@ -108,6 +135,7 @@ object PerfController {
         snapshot = MemorySnapshot(
             totalGb = bytesToGb(info.totalMem),
             availableGb = bytesToGb(info.availMem),
+            availableBytes = info.availMem,
             availableFraction = if (info.totalMem > 0) info.availMem.toFloat() / info.totalMem else 0f,
             systemLowMemory = info.lowMemory,
             hyperdroidPssMb = pssMb,
