@@ -164,7 +164,10 @@ fun PhoneScreen(profile: DeviceProfile) {
 }
 
 @Composable
-private fun PanelCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit, verticalSpacing: androidx.compose.ui.unit.Dp = 8.dp) {
+private fun PanelCard(
+    verticalSpacing: androidx.compose.ui.unit.Dp = 8.dp,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
     Column(
         Modifier
             .fillMaxWidth()

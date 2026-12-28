@@ -1,5 +1,6 @@
 package com.hyperdroid
 
+import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -187,25 +188,24 @@ fun AppRoot() {
 private fun HyperBottomBar(selected: Int, onSelect: (Int) -> Unit) {
     NavigationBar(containerColor = Hd.Panel, tonalElevation = 0.dp) {
         val items = listOf(
-            Triple("Accueil", Icons.Outlined.Home to Icons.Filled.Home),
-            Triple("Téléphone", Icons.Outlined.Phone to Icons.Filled.Phone),
-            Triple("Paramètres", Icons.Outlined.Settings to Icons.Filled.Settings),
+            BottomTab("Accueil", Icons.Outlined.Home, Icons.Filled.Home),
+            BottomTab("Téléphone", Icons.Outlined.Phone, Icons.Filled.Phone),
+            BottomTab("Paramètres", Icons.Outlined.Settings, Icons.Filled.Settings),
         )
-        items.forEachIndexed { index, (label, icons) ->
-            val (outlined, filled) = icons
+        items.forEachIndexed { index, tab ->
             NavigationBarItem(
                 selected = selected == index,
                 onClick = { onSelect(index) },
                 icon = {
                     Icon(
-                        if (selected == index) filled else outlined,
-                        contentDescription = label,
+                        if (selected == index) tab.filled else tab.outlined,
+                        contentDescription = tab.label,
                         tint = if (selected == index) HyperPrefs.accent.secondary else Hd.TextLow,
                     )
                 },
                 label = {
                     Text(
-                        label,
+                        tab.label,
                         color = if (selected == index) HyperPrefs.accent.secondary else Hd.TextLow,
                         fontSize = 11.sp,
                         fontWeight = if (selected == index) FontWeight.Bold else FontWeight.Medium,
@@ -218,6 +218,8 @@ private fun HyperBottomBar(selected: Int, onSelect: (Int) -> Unit) {
         }
     }
 }
+
+private data class BottomTab(val label: String, val outlined: androidx.compose.ui.graphics.vector.ImageVector, val filled: androidx.compose.ui.graphics.vector.ImageVector)
 
 @Composable
 private fun LoadingScreen() {

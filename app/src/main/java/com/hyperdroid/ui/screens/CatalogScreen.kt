@@ -2,6 +2,8 @@ package com.hyperdroid.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +47,7 @@ import com.hyperdroid.catalog.ExperienceMode
 import com.hyperdroid.catalog.OsCatalog
 import com.hyperdroid.catalog.OsEntry
 import com.hyperdroid.compat.CompatCheck
+import com.hyperdroid.compat.CompatibilityEngine
 import com.hyperdroid.compat.CompatVerdict
 import com.hyperdroid.device.DeviceProfile
 import com.hyperdroid.device.OsDistribution
@@ -171,7 +174,7 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) HyperAccentGradient() else Hd.Panel)
+            .background(if (selected) HyperAccentGradient() else flatBrush(Hd.Panel))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
@@ -183,6 +186,8 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
 private fun HyperAccentGradient(): Brush = Brush.linearGradient(
     listOf(com.hyperdroid.prefs.HyperPrefs.accent.primary, com.hyperdroid.prefs.HyperPrefs.accent.secondary),
 )
+
+private fun flatBrush(color: Color): Brush = Brush.linearGradient(listOf(color, color))
 
 // ------------------------------------------------------------------ OS detail
 
@@ -264,7 +269,7 @@ fun OsDetailScreen(
                 .clip(RoundedCornerShape(18.dp))
                 .background(
                     if (simEnabled) Brush.linearGradient(listOf(entry.accent, entry.accent2))
-                    else Hd.PanelHi,
+                    else flatBrush(Hd.PanelHi),
                 )
                 .clickable(enabled = simEnabled) { onLaunchSimulation(entry) }
                 .padding(vertical = 16.dp),

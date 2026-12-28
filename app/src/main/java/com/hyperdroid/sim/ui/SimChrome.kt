@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hyperdroid.sim.SimInstance
+import com.hyperdroid.sim.SimNavMode
 import com.hyperdroid.sim.SimSpec
 import com.hyperdroid.sim.SimTileSpec
 import kotlinx.coroutines.delay

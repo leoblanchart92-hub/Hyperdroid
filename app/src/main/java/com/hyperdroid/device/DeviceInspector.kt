@@ -26,9 +26,9 @@ object DeviceInspector {
         val model = (Build.MODEL ?: "Modèle inconnu").trim()
 
         val totalRamGb = readTotalRamGb(context)
-        val storage = readStorageGb()
+        val (storageTotal, storageFree) = readStorageGb()
         val battery = readBatteryPercent(context)
-        val virtualization = VirtualizationProbe.probe(totalRamGb, storage.free)
+        val virtualization = VirtualizationProbe.probe(totalRamGb, storageFree)
 
         val distro = detectDistribution(manufacturer, brand)
         val osVersion = detectOsVersion(distro, manufacturer)
@@ -48,8 +48,8 @@ object DeviceInspector {
             coreCount = Runtime.getRuntime().availableProcessors(),
             totalRamGb = totalRamGb,
             availableRamGb = readAvailableRamGb(context),
-            totalStorageGb = storage.total,
-            availableStorageGb = storage.free,
+            totalStorageGb = storageTotal,
+            availableStorageGb = storageFree,
             batteryPercent = battery,
             kernelVersion = System.getProperty("os.version") ?: "?",
             screenDensityBucket = densityBucket(context),
@@ -134,7 +134,7 @@ object DeviceInspector {
         if (Build.VERSION.SDK_INT >= 31) {
             val soc = Build.SOC_MODEL
             if (!soc.isNullOrBlank() && soc != "unknown") {
-                val vendor = Build.SOC_MANUFACTOR
+                val vendor = Build.SOC_MANUFACTURER
                 return if (!vendor.isNullOrBlank() && vendor != "unknown") "$soc ($vendor)" else soc
             }
         }

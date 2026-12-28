@@ -13,7 +13,7 @@ enum class BootStage { BOOTING, RUNNING }
 
 data class SimNote(
     val id: Long,
-    val title: String,
+    var title: String,
     var body: String,
     var createdAtMs: Long,
 )

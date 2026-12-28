@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.hyperdroid.update.UpdateManager.VersionStatus
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
