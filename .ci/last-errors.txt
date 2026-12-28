@@ -1,4 +1,0 @@
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/prefs/HyperPrefs.kt:34:9 Platform declaration clash: The following declarations have the same JVM signature (setReducedAnimations(Z)V):
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/prefs/HyperPrefs.kt:36:9 Platform declaration clash: The following declarations have the same JVM signature (setAutoCheckUpdates(Z)V):
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/prefs/HyperPrefs.kt:55:5 Platform declaration clash: The following declarations have the same JVM signature (setReducedAnimations(Z)V):
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/prefs/HyperPrefs.kt:60:5 Platform declaration clash: The following declarations have the same JVM signature (setAutoCheckUpdates(Z)V):
