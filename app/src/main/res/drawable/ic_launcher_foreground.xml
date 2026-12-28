@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hyperdroid logo: a stylised "H" formed by two vertical bars linked by a
+     glowing hyperbolic arc, drawn inside the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:pathData="M0,0h108v108h-108z"
+        android:fillColor="#0A0F1E" />
+
+    <!-- Soft radial glow behind the mark -->
+    <path
+        android:pathData="M54,54 m-30,0 a30,30 0 1,1 60,0 a30,30 0 1,1 -60,0"
+        android:fillColor="#181F3A" />
+
+    <!-- Left vertical bar of the H -->
+    <path
+        android:pathData="M34,30 h7 v48 h-7 z"
+        android:fillColor="#8B7CFF" />
+
+    <!-- Right vertical bar of the H -->
+    <path
+        android:pathData="M67,30 h7 v48 h-7 z"
+        android:fillColor="#56D9E8" />
+
+    <!-- Hyperbolic crossbar: arcs between the two bars -->
+    <path
+        android:pathData="M36,54 C42,46 46,46 54,54 C62,62 66,62 72,54"
+        android:strokeWidth="6"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+
+    <!-- Orbit dot, upper right -->
+    <path
+        android:pathData="M72,36 m-3.2,0 a3.2,3.2 0 1,1 6.4,0 a3.2,3.2 0 1,1 -6.4,0"
+        android:fillColor="#56D9E8" />
+
+    <!-- Orbit dot, lower left -->
+    <path
+        android:pathData="M36,72 m-3.2,0 a3.2,3.2 0 1,1 6.4,0 a3.2,3.2 0 1,1 -6.4,0"
+        android:fillColor="#8B7CFF" />
+</vector>

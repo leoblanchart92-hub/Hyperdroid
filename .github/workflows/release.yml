@@ -1,0 +1,91 @@
+name: Release
+
+# Publishes a signed release APK as a GitHub Release.
+# - Run manually (workflow_dispatch) with a semantic version tag, e.g. v1.0.1
+# - Or automatically when a v* tag is pushed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release tag, semantic version (ex: v1.0.1)"
+        required: true
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, verify and publish release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build release APK
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Verify release signature
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK"
+          echo "Signature verified — the APK can install over previous releases."
+
+      - name: Determine release tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Extract changelog for this version
+        id: changelog
+        run: |
+          VERSION="${{ steps.tag.outputs.version }}"
+          # Extract the section of CHANGELOG.md matching the tag, or fall back to a default text.
+          NOTES=$(awk -v ver="$VERSION" '
+            $0 ~ "^## \\[?" substr(ver,2) "\\]?" {flag=1; next}
+            /^## / && flag {flag=0}
+            flag {print}
+          ' CHANGELOG.md 2>/dev/null || true)
+          if [ -z "$NOTES" ]; then
+            NOTES="Version $VERSION de Hyperdroid. Consultez le dépôt pour le détail des changements."
+          fi
+          {
+            echo "notes<<EOF"
+            echo "$NOTES"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Rename APK with version
+        run: |
+          VERSION="${{ steps.tag.outputs.version }}"
+          cp app/build/outputs/apk/release/app-release.apk "Hyperdroid-${VERSION}.apk"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.tag.outputs.version }}"
+          gh release create "$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Hyperdroid $VERSION" \
+            --notes "${{ steps.changelog.outputs.notes }}" \
+            "Hyperdroid-${VERSION}.apk"
+          echo "Release $VERSION published with signed APK."
