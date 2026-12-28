@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hyperdroid.perf.PerfController
 import com.hyperdroid.prefs.HyperPrefs
 import com.hyperdroid.sim.SimEngine
 import com.hyperdroid.ui.theme.Hd
@@ -78,6 +79,85 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text("PARAMÈTRES", color = Hd.TextHi, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+
+        // ------------------------------------------------- performance (v1.1.0)
+        SectionLabel("Performance et mémoire")
+        Panel {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val modes = listOf<com.hyperdroid.perf.PerfMode>(
+                    com.hyperdroid.perf.PerfMode.Fixed(com.hyperdroid.perf.PerformanceProfile.LITE),
+                    com.hyperdroid.perf.PerfMode.Fixed(com.hyperdroid.perf.PerformanceProfile.BALANCED),
+                    com.hyperdroid.perf.PerfMode.Fixed(com.hyperdroid.perf.PerformanceProfile.HIGH_FIDELITY),
+                    com.hyperdroid.perf.PerfMode.Auto,
+                )
+                val labels = listOf("Lite", "Équilibré", "Haute fidélité", "Auto")
+                val descriptions = listOf(
+                    "Animations simplifiées, images allégées",
+                    "Compromis standard",
+                    "Effets avancés, plus de mémoire",
+                    "Adaptation selon la mémoire disponible",
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    modes.forEachIndexed { index, perfMode ->
+                        val selected = (PerfController.mode == perfMode)
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (selected) Hd.AccentGradient else flatBrush(Hd.PanelHi))
+                                .clickable { PerfController.selectMode(perfMode) }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                labels[index],
+                                color = if (selected) Color.White else Hd.TextMid,
+                                fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+                val selectedIndex = when (val m = PerfController.mode) {
+                    is com.hyperdroid.perf.PerfMode.Fixed ->
+                        when (m.profile) {
+                            com.hyperdroid.perf.PerformanceProfile.LITE -> 0
+                            com.hyperdroid.perf.PerformanceProfile.BALANCED -> 1
+                            com.hyperdroid.perf.PerformanceProfile.HIGH_FIDELITY -> 2
+                        }
+                    com.hyperdroid.perf.PerfMode.Auto -> 3
+                }
+                Text(descriptions[selectedIndex], color = Hd.TextLow, fontSize = 11.sp)
+
+                val snap = PerfController.snapshot
+                if (snap != null) {
+                    Text(
+                        "Mesure réelle : %.1f Go libres sur %.1f Go • Hyperdroid ${snap.hyperdroidPssMb} Mo • Simulateur ≈ ${com.hyperdroid.sim.SimEngine.estimatedMemoryMb()} Mo (estimation)".format(
+                            snap.availableGb, snap.totalGb,
+                        ),
+                        color = Hd.TextMid, fontSize = 11.sp, lineHeight = 15.sp,
+                    )
+                }
+                if (PerfController.autoNotice != null) {
+                    Text(PerfController.autoNotice!!, color = Hd.Warn, fontSize = 11.sp, lineHeight = 15.sp)
+                }
+                Text(
+                    "Hyperdroid observe la mémoire du système ; il ne peut ni réserver ni contrôler la RAM du téléphone. Le mode Auto réduit nos effets pour limiter le risque de fermeture par Android.",
+                    color = Hd.TextLow, fontSize = 10.sp, lineHeight = 14.sp,
+                )
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Hd.PanelHi)
+                        .clickable {
+                            com.hyperdroid.perf.SimBitmapCache.clear()
+                        }
+                        .padding(12.dp),
+                ) {
+                    Text("Vider le cache d'images", color = Hd.Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
 
         // ------------------------------------------------- appearance
         SectionLabel("Apparence")
@@ -348,3 +428,5 @@ private fun GradientButton(label: String, onClick: () -> Unit) {
         Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
+
+private fun flatBrush(color: Color): Brush = Brush.linearGradient(listOf(color, color))

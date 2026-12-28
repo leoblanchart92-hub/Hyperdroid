@@ -26,6 +26,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Check Gradle dependencies resolve
+        run: ./gradlew :app:dependencies --configuration releaseRuntimeClasspath > dependencies-report.txt
+
       - name: Build debug APK
         run: |
           set -o pipefail

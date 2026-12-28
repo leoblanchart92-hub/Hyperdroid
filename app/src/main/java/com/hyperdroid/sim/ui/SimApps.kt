@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Image
@@ -33,6 +34,8 @@ import androidx.compose.material.icons.outlined.Opacity
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -101,7 +104,7 @@ private fun SimAppScaffold(
 fun SimAppScreen(spec: SimSpec, instance: SimInstance, appId: String, appLabel: String, onBack: () -> Unit) {
     when (appId) {
         "clock" -> SimClockApp(spec, onBack)
-        "calculator" -> SimCalculatorApp(spec, onBack)
+        "calculator" -> SimCalculatorApp(spec, instance, onBack)
         "notes" -> SimNotesApp(spec, instance, onBack)
         "files" -> SimFilesApp(spec, instance, onBack)
         "weather" -> SimWeatherApp(spec, onBack)
@@ -114,6 +117,25 @@ fun SimAppScreen(spec: SimSpec, instance: SimInstance, appId: String, appLabel: 
 
 @Composable
 private fun SimClockApp(spec: SimSpec, onBack: () -> Unit) {
+    var mode by remember { mutableStateOf(0) } // 0 = chrono, 1 = minuteur
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
+        listOf("Chrono", "Minuteur").forEachIndexed { i, label ->
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (mode == i) spec.accent else AppCard)
+                    .clickable { mode = i }
+                    .padding(horizontal = 18.dp, vertical = 9.dp),
+            ) {
+                Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+    if (mode == 0) SimStopwatch(spec, onBack) else SimTimer(spec, onBack)
+}
+
+@Composable
+private fun SimStopwatch(spec: SimSpec, onBack: () -> Unit) {
     val time = rememberClockText("HH:mm:ss")
     var running by remember { mutableStateOf(false) }
     var elapsedMs by remember { mutableStateOf(0L) }
@@ -197,6 +219,87 @@ private fun formatStopwatch(ms: Long): String {
     return "%02d:%02d.%d".format(m, s, tenths)
 }
 
+/** v1.1.0: real countdown timer (minutes, live countdown, done state). */
+@Composable
+private fun SimTimer(spec: SimSpec, onBack: () -> Unit) {
+    var minutes by remember { mutableStateOf(5f) }
+    var remainingSec by remember { mutableStateOf(-1) } // -1 = not started
+    var done by remember { mutableStateOf(false) }
+
+    LaunchedEffect(remainingSec) {
+        if (remainingSec > 0) {
+            delay(1_000)
+            remainingSec -= 1
+            if (remainingSec == 0) done = true
+        }
+    }
+
+    SimAppScaffold(spec, "Horloge — minuteur", onBack) {
+        Column(
+            Modifier.fillMaxSize().padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(190.dp)
+                    .clip(CircleShape)
+                    .background(AppCard),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        if (remainingSec < 0) "%02d:00".format(minutes.toInt())
+                        else "%02d:%02d".format(remainingSec / 60, remainingSec % 60),
+                        color = if (done) spec.accent else Color.White,
+                        fontSize = 40.sp,
+                        fontWeight = FontWeight.Light,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                    Text(
+                        when {
+                            done -> "Terminé !"
+                            remainingSec > 0 -> "En cours"
+                            else -> "Prêt"
+                        },
+                        color = Color.White.copy(alpha = 0.6f),
+                        fontSize = 12.sp,
+                    )
+                }
+            }
+            Text("Durée : ${minutes.toInt()} min", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
+            Slider(
+                value = minutes,
+                onValueChange = { minutes = it; remainingSec = -1; done = false },
+                valueRange = 1f..30f,
+                colors = SliderDefaults.colors(thumbColor = spec.accent, activeTrackColor = spec.accent, inactiveTrackColor = AppCard),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PillButton(
+                    label = when {
+                        remainingSec > 0 -> "Réinitialiser"
+                        else -> "Démarrer"
+                    },
+                    accent = spec.accent,
+                ) {
+                    if (remainingSec > 0) {
+                        remainingSec = -1
+                        done = false
+                    } else {
+                        done = false
+                        remainingSec = (minutes * 60).toInt()
+                    }
+                }
+                PillButton(label = "Annuler", accent = Color(0xFF6B7794)) {
+                    remainingSec = -1
+                    done = false
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun AnalogClock(spec: SimSpec) {
     Canvas(Modifier.size(170.dp)) {
@@ -258,7 +361,7 @@ private fun PillButton(label: String, accent: Color, onClick: () -> Unit) {
 // --------------------------------------------------------------- calculator
 
 @Composable
-private fun SimCalculatorApp(spec: SimSpec, onBack: () -> Unit) {
+private fun SimCalculatorApp(spec: SimSpec, instance: SimInstance, onBack: () -> Unit) {
     var expression by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf(false) }
@@ -269,6 +372,9 @@ private fun SimCalculatorApp(spec: SimSpec, onBack: () -> Unit) {
                 val value = evaluateExpression(expression)
                 result = value?.let(::formatNumber)
                 error = value == null
+                if (value != null) {
+                    instance.pushCalcHistory("${expression.trimEnd('=')} = ${formatNumber(value)}")
+                }
             }
             "C" -> { expression = ""; result = null; error = false }
             "⌫" -> expression = expression.dropLast(1)
@@ -309,6 +415,24 @@ private fun SimCalculatorApp(spec: SimSpec, onBack: () -> Unit) {
                         fontSize = 34.sp,
                         fontWeight = FontWeight.Bold,
                     )
+                }
+                if (instance.calcHistory.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            instance.calcHistory.take(3).joinToString("   •   "),
+                            color = Color.White.copy(alpha = 0.45f),
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "Effacer",
+                            color = spec.accent2,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable { instance.clearCalcHistory() },
+                        )
+                    }
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -546,10 +670,17 @@ private fun SimFilesApp(spec: SimSpec, instance: SimInstance, onBack: () -> Unit
                         ) {
                             Icon(fileIcon(entry.kind), null, tint = spec.accent, modifier = Modifier.size(24.dp))
                             Spacer(Modifier.width(12.dp))
-                            Column {
+                            Column(Modifier.weight(1f)) {
                                 Text(entry.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                 Text("${entry.sizeLabel} • ${entry.modifiedLabel}", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
                             }
+                            Icon(
+                                Icons.Outlined.Delete, "Supprimer",
+                                tint = Color.White.copy(alpha = 0.5f),
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .clickable { instance.removeFile(entry.name) },
+                            )
                         }
                     }
                 }
@@ -758,7 +889,7 @@ private fun SimCallScreen(spec: SimSpec, number: String, onEnd: () -> Unit) {
 // -------------------------------------------------------------------- about
 
 @Composable
-private fun SimAboutApp(spec: SimSpec, instance: SimInstance, appLabel: String, onBack: () -> Unit) {
+fun SimAboutApp(spec: SimSpec, instance: SimInstance, appLabel: String, onBack: () -> Unit) {
     SimAppScaffold(spec, appLabel, onBack) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),

@@ -247,6 +247,23 @@ fun SimPanel(spec: SimSpec, instance: SimInstance, onClose: () -> Unit) {
                         modifier = Modifier.size(18.dp).clickable { instance.clearNotifications() },
                     )
                 }
+                // v1.1.0: real per-category notification management
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    listOf("system" to "Système", "apps" to "Applications", "media" to "Média").forEach { (key, label) ->
+                        val enabled = instance.notifCategories[key] != false
+                        Text(
+                            label,
+                            color = if (enabled) Color.White else Color.White.copy(alpha = 0.45f),
+                            fontSize = 11.sp,
+                            fontWeight = if (enabled) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (enabled) spec.accent.copy(alpha = 0.75f) else PanelItem)
+                                .clickable { instance.setNotifCategory(key, !enabled) }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
+                }
             }
 
             // Notifications below the sheet, on a scrim
@@ -260,7 +277,15 @@ fun SimPanel(spec: SimSpec, instance: SimInstance, onClose: () -> Unit) {
                     Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(instance.notifications.toList()) { message ->
+                    items(instance.notifications.filter { msg ->
+                        val cat = when {
+                            msg.contains("Système") || msg.contains("Sauvegarde") || msg.contains("sauvegarde") ||
+                                msg.contains("Updater") || msg.contains("Sécurité") || msg.contains("Privacy") -> "system"
+                            msg.contains("Musique") -> "media"
+                            else -> "apps"
+                        }
+                        instance.notifCategories[cat] != false
+                    }) { message ->
                         Row(
                             Modifier
                                 .fillMaxWidth()
@@ -413,7 +438,7 @@ fun SimRecents(spec: SimSpec, instance: SimInstance, appLabel: (String) -> Strin
 // ---------------------------------------------------------------- host pill
 
 @Composable
-fun SimHostPill(instance: SimInstance, onQuit: () -> Unit, onRestart: () -> Unit) {
+fun SimHostPill(instance: SimInstance, onQuit: () -> Unit, onSuspend: () -> Unit, onRestart: () -> Unit) {
     AnimatedVisibility(visible = instance.hostMenuOpen, enter = fadeIn(), exit = fadeOut()) {
         Box(
             Modifier
@@ -436,6 +461,33 @@ fun SimHostPill(instance: SimInstance, onQuit: () -> Unit, onRestart: () -> Unit
                     "Cet environnement est une simulation exécutée par Hyperdroid. Aucun système réel n'est installé.",
                     color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, lineHeight = 17.sp,
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFF4C8BF5).copy(alpha = 0.85f))
+                            .clickable {
+                                instance.hostMenuOpen = false
+                                instance.lockOpen = true
+                                instance.bootStage = com.hyperdroid.sim.BootStage.LOCKED
+                            }
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("Verrouiller", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFF31C8C8).copy(alpha = 0.85f))
+                            .clickable {
+                                instance.hostMenuOpen = false
+                                onSuspend()
+                            }
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("Suspendre", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                }
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -480,6 +532,7 @@ fun SimBackHandler(instance: SimInstance, onExit: () -> Unit) {
         when {
             instance.hostMenuOpen -> instance.hostMenuOpen = false
             instance.panelOpen -> instance.panelOpen = false
+            instance.drawerOpen -> instance.drawerOpen = false
             instance.activeAppId != null -> instance.closeApp()
             else -> onExit()
         }
