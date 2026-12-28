@@ -1,7 +1,0 @@
-> Task :app:compileReleaseKotlin FAILED
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/perf/LaunchPreflight.kt:4:27 Unresolved reference 'SimBitmapCache'.
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/ui/screens/HomeScreen.kt:214:30 None of the following candidates is applicable:
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/ui/theme/DesignComponents.kt:57:18 Unresolved reference 'fillMaxWidth'.
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/ui/theme/DesignComponents.kt:114:14 None of the following candidates is applicable:
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/ui/theme/DesignComponents.kt:173:18 Unresolved reference 'fillMaxWidth'.
-BUILD FAILED in 17s
