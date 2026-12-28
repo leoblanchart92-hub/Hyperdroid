@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -41,6 +41,20 @@ jobs:
             echo '```'
             grep -E "FAILURE|What went wrong" -A 4 build.log | head -20
           } >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Commit build diagnostics to branch
+        if: failure()
+        run: |
+          git config user.name "hyperdroid-ci"
+          git config user.email "hyperdroid-ci@users.noreply.github.com"
+          mkdir -p .ci
+          grep -E "^e: " build.log | head -300 > .ci/last-errors.txt || true
+          tail -150 build.log > .ci/last-build-tail.txt || true
+          if [ -s .ci/last-errors.txt ] || [ -s .ci/last-build-tail.txt ]; then
+            git add .ci
+            git commit -m "ci: [skip ci] build diagnostics"
+            git push origin "HEAD:${GITHUB_REF_NAME}" || true
+          fi
 
       - name: Build signed release APK (verifies signing config)
         run: ./gradlew assembleRelease --stacktrace
