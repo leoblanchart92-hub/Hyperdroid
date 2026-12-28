@@ -105,7 +105,7 @@ fun SettingsScreen(
                     title = "Animations réduites",
                     subtitle = "Démarrages et transitions accélérés du simulateur",
                     checked = HyperPrefs.reducedAnimations,
-                    onChange = { HyperPrefs.setReducedAnimations(it) },
+                    onChange = { HyperPrefs.updateReducedAnimations(it) },
                 )
             }
         }
@@ -141,7 +141,7 @@ fun SettingsScreen(
                     title = "Vérification automatique",
                     subtitle = "Interroge GitHub Releases à l'ouverture de cet écran",
                     checked = HyperPrefs.autoCheckUpdates,
-                    onChange = { HyperPrefs.setAutoCheckUpdates(it) },
+                    onChange = { HyperPrefs.updateAutoCheckUpdates(it) },
                 )
 
                 val release = updateState.release

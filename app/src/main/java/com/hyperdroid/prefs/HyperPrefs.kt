@@ -52,12 +52,12 @@ object HyperPrefs {
         prefs?.edit()?.putInt("accent", accentIndex)?.apply()
     }
 
-    fun setReducedAnimations(value: Boolean) {
+    fun updateReducedAnimations(value: Boolean) {
         reducedAnimations = value
         prefs?.edit()?.putBoolean("reduced_anim", value)?.apply()
     }
 
-    fun setAutoCheckUpdates(value: Boolean) {
+    fun updateAutoCheckUpdates(value: Boolean) {
         autoCheckUpdates = value
         prefs?.edit()?.putBoolean("auto_check", value)?.apply()
     }
