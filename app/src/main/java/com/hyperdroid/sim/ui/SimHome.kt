@@ -75,6 +75,7 @@ fun SimHome(
                 detectVerticalDragGestures { change, dragAmount ->
                     change.consume()
                     if (dragAmount > 24) instance.panelOpen = true
+                    if (dragAmount < -24) instance.drawerOpen = true
                 }
             }
             .padding(top = 6.dp),
@@ -119,7 +120,7 @@ fun SimHome(
                 pages[pageIndex].chunked(spec.gridColumns).forEach { rowApps ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         rowApps.forEach { app ->
-                            AppIcon(spec, app, onOpenApp)
+                            AppIcon(spec, instance, app, onOpenApp)
                         }
                     }
                 }
@@ -157,14 +158,16 @@ fun SimHome(
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             dockApps.forEach { app ->
-                AppIcon(spec, app, onOpenApp, dock = true)
+                AppIcon(spec, instance, app, onOpenApp, dock = true)
             }
         }
     }
 }
 
 @Composable
-private fun AppIcon(spec: SimSpec, app: SimApp, onOpenApp: (String) -> Unit, dock: Boolean = false) {
+private fun AppIcon(spec: SimSpec, instance: SimInstance, app: SimApp, onOpenApp: (String) -> Unit, dock: Boolean = false) {
+    // Real theme support: the Themes app shifts every icon hue (persisted).
+    val iconTint = shiftHue(app.tint, instance.themeHueShift)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = if (dock) Modifier else Modifier.width(78.dp),
@@ -180,7 +183,7 @@ private fun AppIcon(spec: SimSpec, app: SimApp, onOpenApp: (String) -> Unit, doc
                 .size(if (dock) 54.dp else 52.dp)
                 .clip(shape)
                 .background(
-                    Brush.linearGradient(listOf(app.tint.copy(alpha = 0.92f), app.tint.copy(alpha = 0.62f))),
+                    Brush.linearGradient(listOf(iconTint.copy(alpha = 0.92f), iconTint.copy(alpha = 0.62f))),
                 )
                 .clickable { onOpenApp(app.id) },
             contentAlignment = Alignment.Center,

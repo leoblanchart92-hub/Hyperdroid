@@ -1,9 +1,15 @@
 package com.hyperdroid.sim.ui
 
 import android.content.Context
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +19,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,14 +27,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,17 +56,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hyperdroid.catalog.OsEntry
+import com.hyperdroid.perf.PerfController
 import com.hyperdroid.sim.BootStage
 import com.hyperdroid.sim.SimEngine
 import com.hyperdroid.sim.SimInstance
 import com.hyperdroid.sim.SimSpec
 import com.hyperdroid.sim.SimSpecs
+import com.hyperdroid.sim.SimTransitionStyle
 import kotlinx.coroutines.delay
 
 /**
- * Entry point of a simulated environment: boot sequence, then the shell
- * (wallpaper + home or active app + chrome). Everything the user sees inside
- * the simulation is rendered here.
+ * Entry point of a simulated environment: boot sequence, lock screen, then
+ * the shell (wallpaper + home/app/drawer + chrome). Everything the user sees
+ * inside the simulation is rendered here.
  */
 @Composable
 fun SimRoot(
@@ -67,6 +78,7 @@ fun SimRoot(
     onExit: () -> Unit,
 ) {
     val spec = remember(entry.id) { SimSpecs.forOs(entry.id) }
+    val quality = remember(entry.id) { PerfController.effectiveQuality() }
     val instance = remember(entry.id) { SimEngine.instanceFor(spec, appContext) }
     val apps = remember(entry.id) { simAppsFor(spec) }
     val dockApps = remember(entry.id) { simDockFor(spec) }
@@ -74,70 +86,27 @@ fun SimRoot(
     SimBackHandler(instance, onExit)
 
     when (instance.bootStage) {
-        BootStage.BOOTING -> SimBootScreen(spec, instance, reducedAnimations)
-        BootStage.RUNNING -> SimShell(spec, instance, apps, dockApps, onExit)
-    }
-}
-
-// ---------------------------------------------------------------------- boot
-
-@Composable
-private fun SimBootScreen(spec: SimSpec, instance: SimInstance, reducedAnimations: Boolean) {
-    LaunchedEffect(spec.osId) {
-        while (instance.bootStage == BootStage.BOOTING) {
-            delay(if (reducedAnimations) 260L else 430L)
-            instance.advanceBootLine()
-        }
-    }
-
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(spec.wallBase)
-            .clickable { instance.finishBoot() },
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Box(
-                Modifier
-                    .size(84.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(spec.gradient),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    spec.systemName.firstOrNull()?.toString() ?: "?",
-                    color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black,
-                )
+        BootStage.BOOTING -> {
+            LaunchedEffect(spec.osId) {
+                while (instance.bootStage == BootStage.BOOTING) {
+                    delay(if (reducedAnimations) 260L else 430L)
+                    instance.advanceBootLine()
+                }
             }
-            Text(spec.systemName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text(
-                "SIMULATION HYPERDROID",
-                color = spec.accent2,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.5.sp,
-            )
-            Spacer(Modifier.height(6.dp))
-            LinearProgressIndicator(
-                progress = {
-                    (instance.bootLineIndex + 1f) / spec.bootLines.size
-                },
-                color = spec.accent,
-                trackColor = Color.White.copy(alpha = 0.12f),
-                modifier = Modifier.width(210.dp),
-            )
-            Text(
-                spec.bootLines[instance.bootLineIndex],
-                color = Color.White.copy(alpha = 0.6f),
-                fontSize = 12.sp,
-            )
-            Text(
-                "Appuyez pour passer",
-                color = Color.White.copy(alpha = 0.3f),
-                fontSize = 10.sp,
-            )
+            SimBootScreen(spec, instance)
         }
+        BootStage.LOCKED -> SimLockScreen(spec, instance)
+        BootStage.RUNNING -> SimShell(
+            spec = spec,
+            instance = instance,
+            apps = apps,
+            dockApps = dockApps,
+            onExit = onExit,
+            onSuspend = {
+                SimEngine.suspendEnvironment(appContext, spec.osId)
+                onExit()
+            },
+        )
     }
 }
 
@@ -150,8 +119,10 @@ private fun SimShell(
     apps: List<SimApp>,
     dockApps: List<SimApp>,
     onExit: () -> Unit,
+    onSuspend: () -> Unit,
 ) {
     var recentsOpen by remember { mutableStateOf(false) }
+    val quality = remember { PerfController.effectiveQuality() }
 
     Box(Modifier.fillMaxSize()) {
         SimWallpaper(spec, instance, Modifier.fillMaxSize())
@@ -161,11 +132,44 @@ private fun SimShell(
             SimHome(spec, instance, apps, dockApps) { instance.openApp(it) }
         } else {
             val label = apps.firstOrNull { it.id == activeApp }?.label ?: activeApp
-            if (activeApp == "settings") {
-                SimSettingsApp(spec, instance, onBack = { instance.closeApp() })
-            } else {
-                SimAppScreen(spec, instance, activeApp, label, onBack = { instance.closeApp() })
+            val content: @Composable () -> Unit = {
+                when {
+                    activeApp == "settings" -> SimSettingsApp(spec, instance, onBack = { instance.closeApp() })
+                    activeApp in v11AppIds -> SimAppScreen2(spec, instance, activeApp, label, onBack = { instance.closeApp() })
+                    else -> SimAppScreen(spec, instance, activeApp, label, onBack = { instance.closeApp() })
+                }
             }
+            if (quality.screenTransitions) {
+                androidx.compose.animation.AnimatedContent(
+                    targetState = activeApp,
+                    transitionSpec = {
+                        when (spec.transitionStyle) {
+                            SimTransitionStyle.SLIDE ->
+                                androidx.compose.animation.slideInHorizontally { it / 3 } + fadeIn() togetherWith
+                                    androidx.compose.animation.slideOutHorizontally { -it / 3 } + fadeOut()
+                            SimTransitionStyle.ZOOM ->
+                                androidx.compose.animation.scaleIn(initialScale = 0.92f) + fadeIn() togetherWith
+                                    androidx.compose.animation.scaleOut(targetScale = 0.94f) + fadeOut()
+                            SimTransitionStyle.FADE ->
+                                fadeIn() togetherWith fadeOut()
+                        }
+                    },
+                    label = "simApp",
+                ) { _ -> content() }
+            } else {
+                content()
+            }
+        }
+
+        // App drawer
+        if (instance.drawerOpen) {
+            SimDrawer(
+                spec = spec,
+                instance = instance,
+                apps = apps,
+                onOpenApp = { instance.openApp(it) },
+                onClose = { instance.drawerOpen = false },
+            )
         }
 
         SimStatusBar(spec, instance, onOpenPanel = { instance.panelOpen = true })
@@ -199,6 +203,27 @@ private fun SimShell(
             }
         }
 
+        // AUTO perf warning banner
+        if (PerfController.autoNotice != null) {
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 44.dp)
+                    .padding(horizontal = 16.dp),
+            ) {
+                Text(
+                    PerfController.autoNotice!!,
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFFB3541E).copy(alpha = 0.85f))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+        }
+
         // Floating host pill
         Box(
             Modifier
@@ -227,12 +252,14 @@ private fun SimShell(
             onBack = {
                 when {
                     recentsOpen -> recentsOpen = false
+                    instance.drawerOpen -> instance.drawerOpen = false
                     instance.activeAppId != null -> instance.closeApp()
                     instance.panelOpen -> instance.panelOpen = false
                 }
             },
             onHome = {
                 recentsOpen = false
+                instance.drawerOpen = false
                 instance.panelOpen = false
                 instance.closeApp()
             },
@@ -255,12 +282,16 @@ private fun SimShell(
         SimHostPill(
             instance = instance,
             onQuit = onExit,
+            onSuspend = onSuspend,
             onRestart = { /* boot stage already reset by the menu */ },
         )
     }
 }
 
 // --------------------------------------------------------------- app registry
+
+/** Applications added by v1.1.0, routed to SimAppScreen2. */
+val v11AppIds = setOf("gallery", "browser", "music", "calendar", "contacts", "themes")
 
 private fun simAppsFor(spec: SimSpec): List<SimApp> = listOf(
     SimApp("clock", "Horloge", Icons.Outlined.Schedule, spec.accent),
@@ -269,6 +300,12 @@ private fun simAppsFor(spec: SimSpec): List<SimApp> = listOf(
     SimApp("files", "Fichiers", Icons.Outlined.Folder, spec.accent2),
     SimApp("weather", "Météo", Icons.Outlined.WbSunny, spec.accent),
     SimApp("phone", "Téléphone", Icons.Outlined.Phone, spec.accent2),
+    SimApp("gallery", "Galerie", Icons.Outlined.PhotoLibrary, spec.accent),
+    SimApp("browser", "Navigateur", Icons.Outlined.Language, spec.accent2),
+    SimApp("music", "Musique", Icons.Outlined.MusicNote, spec.accent),
+    SimApp("calendar", "Agenda", Icons.Outlined.Event, spec.accent2),
+    SimApp("contacts", "Contacts", Icons.Outlined.People, spec.accent),
+    SimApp("themes", "Thèmes", Icons.Outlined.Palette, spec.accent2),
     SimApp("settings", spec.settingsHeaderLabel(), Icons.Outlined.Settings, spec.accent),
     SimApp("about", "Hyperdroid", Icons.Outlined.Info, Color(0xFF8B7CFF)),
 )

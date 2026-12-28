@@ -33,6 +33,20 @@ import com.hyperdroid.virt.VirtualizationLevel
 
 @Composable
 fun PhoneScreen(profile: DeviceProfile) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    // Real-time memory sampling every 2 s while this screen is visible.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            com.hyperdroid.perf.PerfController.sampleMemory(
+                context,
+                activeEnvironmentCount = com.hyperdroid.sim.SimEngine.runningEnvironmentCount(),
+                cachedBitmapBytes = com.hyperdroid.perf.SimBitmapCache.currentBytes(),
+            )
+            kotlinx.coroutines.delay(2_000)
+        }
+    }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -120,6 +134,34 @@ fun PhoneScreen(profile: DeviceProfile) {
             }
         }
 
+        SectionLabel("Monitoring temps réel (v1.1.0)")
+        PanelCard(verticalSpacing = 10.dp) {
+            val snap = com.hyperdroid.perf.PerfController.snapshot
+            if (snap != null) {
+                ResourceBar(
+                    label = "Mémoire système",
+                    detail = "%.1f Go libres sur %.1f Go — pression %s".format(
+                        snap.availableGb, snap.totalGb, com.hyperdroid.perf.PerfController.snapshot?.pressure?.label ?: "",
+                    ),
+                    fraction = snap.availableFraction,
+                    gradient = Brush.linearGradient(listOf(Hd.Ok, Hd.Cyan)),
+                )
+                ValueRow("Hyperdroid (PSS du processus)", "${snap.hyperdroidPssMb} Mo")
+                ValueRow("Simulateur (estimation documentée)", "${com.hyperdroid.sim.SimEngine.estimatedMemoryMb()} Mo — estimation")
+                ValueRow("Environnements résidents", com.hyperdroid.sim.SimEngine.runningEnvironmentCount().toString())
+                ValueRow("Cache images", "${com.hyperdroid.perf.PerfController.bitmapCacheBytes / (1024 * 1024)} Mo")
+                ValueRow("Batterie (température)", batteryTemperatureLabel(context))
+                if (snap.pressure == com.hyperdroid.perf.MemoryPressure.CRITICAL) {
+                    Text(
+                        snap.pressure.label + " — Android peut fermer l'application ; les effets sont réduits au maximum.",
+                        color = Hd.Bad, fontSize = 11.sp, lineHeight = 15.sp,
+                    )
+                }
+            } else {
+                Text("Premier échantillon mémoire en cours…", color = Hd.TextLow, fontSize = 12.sp)
+            }
+        }
+
         SectionLabel("Virtualisation")
         PanelCard {
             Row(modifier = Modifier.padding(vertical = 6.dp)) {
@@ -179,9 +221,21 @@ private fun PanelCard(
     )
 }
 
+/** Real battery temperature from the sticky battery-changed broadcast. */
 @Composable
-private fun ResourceBar(label: String, detail: String, fraction: Float, gradient: Brush) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun batteryTemperatureLabel(context: android.content.Context): String {
+    val result = androidx.compose.runtime.remember {
+        runCatching {
+            val intent = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+            val tenths = intent?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+            if (tenths != null && tenths != Int.MIN_VALUE) "%.1f °C".format(tenths / 10f) else null
+        }.getOrNull()
+    }
+    return result ?: "Non accessible"
+}
+
+@Composable
+private fun ResourceBar(label: String, detail: String, fraction: Float, gradient: Brush) {    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         Text(detail, color = Hd.TextLow, fontSize = 11.sp)
         Box(

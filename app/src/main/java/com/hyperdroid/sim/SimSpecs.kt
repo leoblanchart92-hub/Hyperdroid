@@ -95,6 +95,29 @@ object SimSpecs {
         SimSettingsSection("about", "À propos", "Système"),
     )
 
+    /** New v1.1.0 identity dimensions per system. */
+    private data class SimIdentity(
+        val boot: SimBootStyle,
+        val lock: SimLockStyle,
+        val drawer: SimDrawerStyle,
+        val transition: SimTransitionStyle,
+        val lockHint: String,
+    )
+
+    private val identityOverrides = mapOf(
+        "magicos" to SimIdentity(SimBootStyle.ORB_PULSE, SimLockStyle.MAGNETIC_CLOCK, SimDrawerStyle.GRID, SimTransitionStyle.SLIDE, "Balayez vers le haut pour ouvrir MagicOS"),
+        "honor_os" to SimIdentity(SimBootStyle.ORB_PULSE, SimLockStyle.MAGNETIC_CLOCK, SimDrawerStyle.GRID, SimTransitionStyle.FADE, "Balayez vers le haut pour déverrouiller"),
+        "emui" to SimIdentity(SimBootStyle.MINI_LOGO, SimLockStyle.EMUI_COMPACT, SimDrawerStyle.PAGES, SimTransitionStyle.SLIDE, "Balayez vers le haut"),
+        "hyperos" to SimIdentity(SimBootStyle.RING_SWEEP, SimLockStyle.SPRING_CARD, SimDrawerStyle.LIST, SimTransitionStyle.ZOOM, "Balayez vers le haut — HyperOS"),
+        "one_ui" to SimIdentity(SimBootStyle.EXPANDING_RIPPLE, SimLockStyle.ONEUI_CENTER, SimDrawerStyle.PAGES, SimTransitionStyle.SLIDE, "Balayez vers le haut pour ouvrir One UI"),
+        "oxygenos" to SimIdentity(SimBootStyle.KVLAR_BARS, SimLockStyle.MINIMAL_LINE, SimDrawerStyle.LIST, SimTransitionStyle.FADE, "Balayez vers le haut"),
+        "coloros" to SimIdentity(SimBootStyle.EXPANDING_RIPPLE, SimLockStyle.ONEUI_CENTER, SimDrawerStyle.GRID, SimTransitionStyle.SLIDE, "Balayez vers le haut pour déverrouiller"),
+        "pixel" to SimIdentity(SimBootStyle.DOT_LOADER, SimLockStyle.BOLD_PIXEL, SimDrawerStyle.LIST, SimTransitionStyle.FADE, "Balayez vers le haut — Pixel"),
+        "hello_ui" to SimIdentity(SimBootStyle.DOT_LOADER, SimLockStyle.MINIMAL_LINE, SimDrawerStyle.GRID, SimTransitionStyle.SLIDE, "Balayez vers le haut"),
+        "lineage" to SimIdentity(SimBootStyle.MINI_LOGO, SimLockStyle.MINIMAL_LINE, SimDrawerStyle.LIST, SimTransitionStyle.SLIDE, "Balayez vers le haut"),
+        "eos" to SimIdentity(SimBootStyle.MINI_LOGO, SimLockStyle.MINIMAL_LINE, SimDrawerStyle.LIST, SimTransitionStyle.FADE, "Balayez vers le haut"),
+    )
+
     fun forOs(osId: String): SimSpec = when (osId) {
         "magicos" -> SimSpec(
             osId = osId, systemName = "MagicOS 9.0",
@@ -349,5 +372,15 @@ object SimSpecs {
                 "Terminal — Build userdebug prête",
             ),
         )
+    }.let { base ->
+        identityOverrides[base.osId]?.let { id ->
+            base.copy(
+                bootStyle = id.boot,
+                lockStyle = id.lock,
+                drawerStyle = id.drawer,
+                transitionStyle = id.transition,
+                lockHint = id.lockHint,
+            )
+        } ?: base
     }
 }

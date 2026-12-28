@@ -8,7 +8,17 @@ changer de téléphone.
 > Hyperdroid n'installe jamais de système réel, ne modifie aucun firmware, ne débloque
 > aucun bootloader et ne demande aucun root.
 
-## Fonctionnalités (v1.0.0)
+## Fonctionnalités (v1.1.0)
+
+### Optimisation mémoire (prioritaire)
+- **3 profils** réellement appliqués au rendu : Lite / Équilibré / Haute fidélité
+  (calques de fond d'écran, taille de décodage image, complexité d'animation, transitions).
+- **Mode Auto** : mesure mémoire réelle toutes les 2,5 s (MemoryInfo + PSS du processus),
+  dégradation automatique sous pression, avertissement visible, vidage du cache via
+  `onTrimMemory`. Hyperdroid observe la RAM — il ne la réserve pas.
+- **Cycle de vie des simulations** : suspension = état persisté + instance libérée ;
+  reprise = restauration. Un seul environnement lourd à la fois.
+- Cache d'images LRU borné (12 Mo) partagé galerie ↔ contrôleur de performance.
 
 ### Détection automatique de l'appareil
 Au démarrage, Hyperdroid identifie le téléphone : fabricant, modèle, distribution
@@ -21,19 +31,34 @@ affiché dans le dashboard **Téléphone**, sans aucune configuration manuelle.
 compatibilité et modes d'expérience disponibles. Le système actuellement installé est
 **exclu des recommandations alternatives** mais reste visible sur le dashboard.
 
+### OS Switcher (nouveau v1.1.0)
+Écran central de sélection : cartes premium avec **aperçu réel du fond d'écran** (même
+moteur procédural que l'environnement), état d'installation, verdict de compatibilité,
+exigences de ressources et pré-vol mémoire/profil. Installation, mise à jour et
+suppression de **paquets de simulation** (E/S réelles, paquets embarqués dans l'APK,
+aucun téléchargement externe).
+
 ### Simulateur d'environnements
 Chaque système est simulé avec sa **propre identité visuelle et interactionnelle** :
 
-- séquence de démarrage propre (passeable),
+- séquence de démarrage propre et **animation de boot distincte** (orbe MagicOS, anneau
+  HyperOS, ondulations One UI, points Pixel, barres OxygenOS, logo LineageOS et /e/OS),
+- **écran de verrouillage** stylisé par système après chaque boot,
 - fond d'écran procédural distinct (maillage, aurore, marée, orbite, bloom, ardoise),
-- grille d'applications paginée (4 ou 5 colonnes selon le système),
+- grille d'applications paginée (4 ou 5 colonnes selon le système) + **tiroir
+  d'applications** (grille / liste / pages selon le système),
 - dock, pastille de recherche, horloge « at a glance » stylisée par système,
-- barre d'état, panneau rapide avec tuiles fonctionnelles, notifications,
+- barre d'état, panneau rapide avec tuiles fonctionnelles, notifications avec
+  **gestion par catégorie**,
 - navigation **gestuelle** ou **3 boutons** selon le système (modifiable),
-- barre de navigation et bouton flottant « Hyperdroid » pour quitter/redémarrer,
-- applications fonctionnelles : Horloge (chrono), Calculatrice (évaluateur réel),
-  Notes (persistées), Fichiers, Météo, Téléphone (appel simulé), Paramètres (réglages
-  réellement actifs sur l'environnement : fond d'écran, luminosité, mode sombre, tuiles).
+- transitions système (glissement / fondu / zoom) selon l'OS,
+- bouton flottant « Hyperdroid » : quitter / **suspendre** / verrouiller / redémarrer,
+- applications fonctionnelles : Horloge (chrono + **minuteur**), Calculatrice
+  (évaluateur réel + **historique persisté**), Notes (persistées), Fichiers
+  (**suppression**), Météo, Téléphone (appel simulé), Paramètres (réglages réellement
+  actifs) + **6 nouvelles** : Galerie (vraies photos, permission, cache borné),
+  Navigateur (WebView réel), Musique (audio synthétisé + MediaPlayer), Agenda
+  (événements persistés), Contacts (persistés), Thèmes (teinte réellement appliquée).
 
 ### Compatibilité et virtualisation
 - Moteur de compatibilité : RAM, stockage, architecture, API, hyperviseur →

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.RocketLaunch
 import androidx.compose.material.icons.outlined.SdStorage
+import androidx.compose.material.icons.outlined.SwapHorizontalCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +51,7 @@ import java.util.Locale
 fun HomeScreen(
     profile: DeviceProfile,
     onOpenCatalog: () -> Unit,
+    onOpenSwitcher: () -> Unit,
     onOpenOs: (String) -> Unit,
     onOpenVirtualization: () -> Unit,
 ) {
@@ -136,28 +138,52 @@ fun HomeScreen(
             }
         }
 
-        // ---- Quick access to the simulator
+        // ---- Quick access to the simulator (OS Switcher, v1.1.0)
         SectionLabel("Accès rapide au simulateur")
         Box(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
                 .background(Hd.AccentGradient)
-                .clickable(onClick = onOpenCatalog)
+                .clickable(onClick = onOpenSwitcher)
                 .padding(18.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.PlayArrow, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                Icon(Icons.Outlined.SwapHorizontalCircle, null, tint = Color.White, modifier = Modifier.size(26.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Lancer un autre système", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("Changer de système — OS Switcher", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        "Catalogue : ${OsCatalog.all.size} environnements prêts à démarrer",
+                        "${OsCatalog.all.size} environnements : installer, mettre à jour, démarrer",
                         color = Color.White.copy(alpha = 0.85f),
                         fontSize = 11.sp,
                     )
                 }
                 Icon(Icons.Outlined.ChevronRight, null, tint = Color.White, modifier = Modifier.size(20.dp))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Hd.Panel)
+                    .clickable(onClick = onOpenCatalog)
+                    .padding(vertical = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("Catalogue détaillé", color = Hd.TextMid, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            }
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Hd.Panel)
+                    .clickable(onClick = onOpenVirtualization)
+                    .padding(vertical = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("Virtualisation réelle", color = Hd.TextMid, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             }
         }
 

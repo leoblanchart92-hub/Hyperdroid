@@ -55,6 +55,7 @@ import com.hyperdroid.ui.screens.HomeScreen
 import com.hyperdroid.ui.screens.OsDetailScreen
 import com.hyperdroid.ui.screens.PhoneScreen
 import com.hyperdroid.ui.screens.SettingsScreen
+import com.hyperdroid.ui.screens.SwitcherScreen
 import com.hyperdroid.ui.screens.VirtualizationScreen
 import com.hyperdroid.ui.theme.Hd
 import com.hyperdroid.ui.theme.HyperdroidTheme
@@ -69,6 +70,7 @@ sealed class Screen {
     data object Phone : Screen()
     data object Settings : Screen()
     data object Catalog : Screen()
+    data object Switcher : Screen()
     data object Virtualization : Screen()
     data class OsDetail(val osId: String) : Screen()
     data class Simulation(val osId: String) : Screen()
@@ -78,6 +80,21 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         HyperPrefs.init(this)
+        com.hyperdroid.perf.PerfController.init(this)
+        // Release caches when the system asks for memory — real integration
+        // with the Android memory lifecycle (onTrimMemory).
+        application.registerComponentCallbacks(object : android.content.ComponentCallbacks2 {
+            override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {}
+            override fun onLowMemory() {
+                com.hyperdroid.perf.SimBitmapCache.clear()
+            }
+            override fun onTrimMemory(level: Int) {
+                com.hyperdroid.perf.PerfController.onTrimMemory(level)
+                if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+                    com.hyperdroid.perf.SimBitmapCache.clear()
+                }
+            }
+        })
         setContent {
             HyperdroidTheme {
                 AppRoot()
@@ -102,11 +119,23 @@ fun AppRoot() {
         }
     }
 
+    // Global memory sampling loop (real numbers, powers AUTO mode).
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(2_500)
+            com.hyperdroid.perf.PerfController.sampleMemory(
+                context.applicationContext,
+                activeEnvironmentCount = com.hyperdroid.sim.SimEngine.runningEnvironmentCount(),
+                cachedBitmapBytes = com.hyperdroid.perf.SimBitmapCache.currentBytes(),
+            )
+        }
+    }
+
     // Host-level back handling (the simulator registers its own, innermost).
     BackHandler(enabled = screen != Screen.Home && screen !is Screen.Simulation) {
         screen = when (screen) {
             is Screen.OsDetail -> Screen.Catalog
-            is Screen.Catalog, is Screen.Virtualization -> Screen.Home
+            is Screen.Catalog, is Screen.Switcher, is Screen.Virtualization -> Screen.Home
             else -> Screen.Home
         }
     }
@@ -129,6 +158,7 @@ fun AppRoot() {
                         is Screen.Home -> HomeScreen(
                             profile = current!!,
                             onOpenCatalog = { screen = Screen.Catalog },
+                            onOpenSwitcher = { screen = Screen.Switcher },
                             onOpenOs = { screen = Screen.OsDetail(it) },
                             onOpenVirtualization = { screen = Screen.Virtualization },
                         )
@@ -138,6 +168,14 @@ fun AppRoot() {
                             onWipeSimData = { /* data cleared; instances reload lazily */ },
                         )
                         is Screen.Catalog -> CatalogScreen(current!!, onOpenOs = { screen = Screen.OsDetail(it) })
+                        is Screen.Switcher -> SwitcherScreen(
+                            profile = current!!,
+                            onBack = { screen = Screen.Home },
+                            onLaunch = { entry ->
+                                com.hyperdroid.sim.SimEngine.ensureOnlyActive(context.applicationContext, entry.id)
+                                screen = Screen.Simulation(entry.id)
+                            },
+                        )
                         is Screen.OsDetail -> OsDetailScreen(
                             profile = current!!,
                             entryId = s.osId,
@@ -167,7 +205,7 @@ fun AppRoot() {
             AnimatedVisibility(visible = !immersive && !loading, enter = fadeIn(), exit = fadeOut()) {
                 HyperBottomBar(
                     selected = when (screen) {
-                        is Screen.Home, is Screen.Catalog, is Screen.OsDetail, is Screen.Virtualization -> 0
+                        is Screen.Home, is Screen.Catalog, is Screen.OsDetail, is Screen.Switcher, is Screen.Virtualization -> 0
                         is Screen.Phone -> 1
                         else -> 2
                     },
