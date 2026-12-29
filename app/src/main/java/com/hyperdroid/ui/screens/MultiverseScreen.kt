@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hyperdroid.catalog.OsCatalog
+import kotlinx.coroutines.launch
 import com.hyperdroid.catalog.OsEntry
 import com.hyperdroid.device.DeviceProfile
 import com.hyperdroid.prefs.MultiverseFlags
@@ -161,7 +162,7 @@ fun MultiverseScreen(
                     Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) Hd.AccentGradient else Color.Transparent)
+                        .background(if (selected) Hd.AccentGradient else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
                         .clickable { section = s }
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center,

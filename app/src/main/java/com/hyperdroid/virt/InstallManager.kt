@@ -155,7 +155,7 @@ object InstallManager {
                             else -> throw IllegalStateException("HTTP $code sur ${plan.url}")
                         }
                         connection.inputStream.use { input ->
-                            part.outputStream(true).use { out ->
+                            java.io.FileOutputStream(part, true).use { out ->
                                 val buf = ByteArray(64 * 1024)
                                 while (true) {
                                     if (state.cancelRequested) throw CancelledException()
