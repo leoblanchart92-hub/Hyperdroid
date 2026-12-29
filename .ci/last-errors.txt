@@ -1,2 +1,0 @@
-> Task :app:checkReleaseAarMetadata FAILED
-BUILD FAILED in 2s

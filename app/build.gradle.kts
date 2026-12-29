@@ -83,7 +83,7 @@ dependencies {
 
     // Real virtualization engine: XZ decompression for Termux Packages index
     // and .deb payloads (public domain, pure JVM).
-    implementation("org.tukaani.xz:xz:1.9")
+    implementation("org.tukaani:xz:1.9")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 
