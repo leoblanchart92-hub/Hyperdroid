@@ -78,7 +78,7 @@ import java.io.File
 
 /** Reusable VM action chip. */
 @Composable
-private fun VmAction(
+fun VmAction(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     tint: Color,
@@ -102,7 +102,7 @@ private fun VmAction(
 
 /** State chip with real lifecycle colors. */
 @Composable
-private fun VmStateChip(state: VmState) {
+fun VmStateChip(state: VmState) {
     val color = when (state) {
         VmState.RUNNING -> Hd.Ok
         VmState.STARTING -> Hd.Cyan

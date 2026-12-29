@@ -90,6 +90,23 @@ object VmManager {
 
     fun byId(context: Context, id: String): VmConfig? = snapshot.vms.firstOrNull { it.id == id }
 
+    /**
+     * REAL resource reconfiguration (CONFIGURER): rewrites the persisted
+     * config with sanitized RAM/vCPUs. Only applies while the VM is not
+     * running; the UI disables the action otherwise. Returns null when the
+     * VM is unknown.
+     */
+    fun updateResources(context: Context, id: String, ramMb: Int, vcpus: Int): VmConfig? {
+        val dir = File(vmsDir(context), id)
+        val cfg = File(dir, "config.json")
+        val current = runCatching { fromJson(cfg.readText()) }.getOrNull() ?: return null
+        val (ram, cpus) = VmConfig.sanitize(ramMb, vcpus)
+        val updated = current.copy(ramMb = ram, vcpus = cpus)
+        cfg.writeText(toJson(updated))
+        reload(context)
+        return updated
+    }
+
     // ------------------------------------------------------------- lifecycle
 
     suspend fun start(context: Context, config: VmConfig): String? {

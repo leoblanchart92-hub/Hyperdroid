@@ -3,6 +3,63 @@
 Toutes les versions suivent le versionnage sémantique. Les sections ci-dessous sont
 reprises automatiquement dans les GitHub Releases.
 
+## [1.5.0] — 2026-12-29 — Real Android Multiverse
+
+### Priorité 1 — le catalogue Multivers au démarrage
+- Hyperdroid ouvre désormais **directement sur le catalogue Android Multivers**,
+  devenu le centre de contrôle : trois sections (Multivers / Mes systèmes /
+  Studio VM), navigation claire vers les machines virtuelles réelles.
+- L'ancien Accueil reste accessible (« Accueil classique ») ; les préférences,
+  le design Aurora et les animations sont conservés ; trois onglets toujours
+  (Multivers / Téléphone / Paramètres) ; retour au catalogue depuis tout
+  environnement.
+
+### Priorité 2 — INSTALLER UN SYSTÈME (vrai gestionnaire d'installation)
+- Nouveau flux « Installer un système » sur chaque carte avec **compatibilité
+  étudiée et documentée** pour les 11 systèmes demandés. Verdicts réels :
+  - **INSTALLABLE** : Alpine Linux netboot aarch64 et Debian installer arm64 —
+    téléchargement officiel, SHA-256 vérifié, installation réelle, VM créée,
+    démarrage console réel (déjà démontré en v1.3.0).
+  - **INCOMPATIBLE** (avec la raison technique précise, aucun téléchargement
+    proposé) : Android AOSP émulateur arm64 (images officiellement publiées par
+    Google mais exigent la board ranchu du fork QEMU Android et ses périphériques
+    goldfish — framebuffer/pipe — absents du QEMU standard), Cuttlefish (exige
+    crosvm + KVM root), LineageOS (aucune image QEMU officielle ; une GSI ne
+    garantit jamais le boot), Pixel et tous les systèmes constructeurs
+    (propriétaires, liés aux appareils).
+- Pipeline 12 étapes **réelles** : recherche/provenance/architecture/moteur/RAM/
+  stockage (StatFs réel) → **téléchargement en flux vers disque avec progression
+  octets réels, pause/reprise (HTTP Range) et annulation** → SHA-256 en streaming
+  (mismatch = fichier supprimé) → installation locale → création de VM →
+  ressources → démarrage.
+- **Mes systèmes installés** : persistance réelle (manifestes JSON dans
+  filesDir), cartes avec nom/version/architecture/taille/RAM/disque/moteur/
+  compatibilité et boutons DÉMARRER / ARRÊTER / Console / DÉSINSTALLER.
+- CONFIGURER : réécriture réelle de la config RAM/vCPU (hors exécution).
+
+### Moteur (briques réelles supplémentaires, v1.3/v1.4 conservées)
+- `-device virtio-gpu-pci` derrière le drapeau VNC (testé) : voie expérimentale
+  vers un framebuffer invité graphique avec noyau compatible.
+- `-bios` (UEFI) supporté dans le constructeur d'arguments (testé) : prépare le
+  boot disque pour de futurs invités — aucun firmware non vérifié n'est livré.
+
+### Honnêteté technique (Partie 5 du cahier des charges)
+- **Pourquoi aucun Android graphique n'est réellement bootable sur un HONOR 600
+  non rooté aujourd'hui** : images émulateur → périphériques goldfish absents du
+  QEMU standard ; Cuttlefish → crosvm+KVM indisponibles sans root ; GSI →
+  pilotes/vendor non adaptés à QEMU virt. **Alternatives réelles documentées** :
+  (1) appareil rooté + KVM → voie Cuttlefish/crosvm devient envisageable ;
+  (2) invités Linux réels immédiats (Alpine/Debian) avec console série et VNC ;
+  (3) voie UEFI+virtio-gpu préparée pour de futurs invités graphiques. Aucun
+  démarrage Android n'est déclaré réussi sans test réel — aucun ne l'est.
+
+### Tests
+- Nouveaux tests JVM : invariants d'honnêteté du catalogue (seuls Alpine/Debian
+  INSTALLABLE, jamais d'URL de téléchargement pour les IMPOSSIBLES, blocker
+  goldfish/ranchu précis), options QEMU virtio-gpu/bios, formatage d'octets.
+  Total : 44 tests CI. La CI prouve la logique — pas les téléchargements ni les
+  boots sur appareil physique (à valider sur le HONOR 600).
+
 ## [1.4.0] — 2026-12-29 — Android Multiverse Experience
 
 ### Résumé honnête

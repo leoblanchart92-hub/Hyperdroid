@@ -11,6 +11,31 @@ changer de téléphone.
 > libres) dans son propre espace de stockage — distinctes des « Démonstrations
 > visuelles » qui restent des simulations graphiques.
 
+## Fonctionnalités (v1.5.0)
+
+### Real Android Multiverse (nouveau v1.5.0)
+- **Le catalogue Multivers est le premier écran** : centre de contrôle à trois
+  sections (Multivers / Mes systèmes / Studio VM), Accueil classique conservé en
+  secondaire, trois onglets (Multivers / Téléphone / Paramètres).
+- **INSTALLER UN SYSTÈME** : compatibilité étudiée pour 11 systèmes. Réellement
+  installables et bootables : **Alpine Linux** et **Debian** (aarch64, sources
+  officielles, SHA-256 en streaming). Incompatibles avec la raison précise et
+  **aucun téléchargement proposé** : Android AOSP émulateur (exige goldfish/ranchu,
+  absents du QEMU standard), Cuttlefish (crosvm+KVM), LineageOS, Pixel et firmwares
+  constructeurs (propriétaires, liés aux appareils).
+- **Gestionnaire d'installation réel** : 12 étapes, progression octets réels,
+  **pause / reprise (HTTP Range) / annulation**, SHA-256 en streaming (mismatch →
+  suppression), persistance des systèmes installés, VM créée puis démarrable avec
+  journaux et console réelle.
+- **Mes systèmes** : cartes réelles (nom, version, arch, taille, RAM, disque,
+  moteur, compatibilité) avec DÉMARRER / ARRÊTER / Console / CONFIGURER /
+  DÉSINSTALLER.
+- Moteur : ajout `-device virtio-gpu-pci` (expérimental, avec VNC) et `-bios`
+  (UEFI, testé) ; QEMU v1.3/v1.4, client VNC RFB 3.8, drapeaux, gardes mémoire :
+  intacts. Une seule VM lourde à la fois, aucune app externe tuée.
+- 44 tests JVM en CI — la logique est prouvée, les boots réels restent à valider
+  sur appareil physique.
+
 ## Fonctionnalités (v1.4.0)
 
 ### Android Multiverse Experience (nouveau v1.4.0)
