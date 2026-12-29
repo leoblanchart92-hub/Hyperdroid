@@ -84,6 +84,10 @@ class VncRfbTest {
     @Test
     fun `server init parses geometry format and name`() {
         val input = ByteArrayInputStream(serverHandshakeBytes(width = 320, height = 480, name = "QEMU (vm-1)"))
+        // Consume the handshake prefix in production order first.
+        assertEquals("RFB 003.008\n", VncRfb.readProtocolVersion(input))
+        VncRfb.readSecurityTypes(input)
+        VncRfb.readSecurityResult(input)
         val init = VncRfb.parseServerInit(input)
         assertEquals(320, init.width)
         assertEquals(480, init.height)
@@ -153,7 +157,7 @@ class VncRfbTest {
         val out2 = ByteArrayOutputStream()
         VncRfb.keyEvent(out2, 0xFF0D, down = true) // Enter
         assertEquals(
-            listOf(4, 1, 0, 0, 0, 0xFF and 0xFF, 0x0D, 0x00),
+            listOf(4, 1, 0, 0, 0, 0, 0xFF, 0x0D),
             out2.toByteArray().map { it.toInt() and 0xFF },
         )
     }
