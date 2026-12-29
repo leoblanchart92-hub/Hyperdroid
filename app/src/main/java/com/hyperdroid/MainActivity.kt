@@ -245,6 +245,7 @@ fun AppRoot() {
                             candidateId = s.candidateId,
                             onBack = { screen = Screen.Multiverse },
                             onOpenConsole = { screen = Screen.VmConsole(it) },
+                            onOpenDiagnostics = { screen = Screen.VmDiagnostics },
                         )
                         is Screen.MultiverseSetup -> MultiverseSetupScreen(
                             profile = current!!,

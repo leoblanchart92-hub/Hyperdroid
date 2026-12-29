@@ -3,6 +3,65 @@
 Toutes les versions suivent le versionnage sémantique. Les sections ci-dessous sont
 reprises automatiquement dans les GitHub Releases.
 
+## [1.6.0] — 2026-12-29 — True Mobile OS Virtualization
+
+### Priorité absolue — prouver (ou réfuter) un Android invité réel
+- **Recherche sourcée** : les API AVF (`android.system.virtualmachine`) sont des
+  **@SystemApi (API 34+)** jamais incluses dans le SDK public — privilégiées en
+  Android 14, préinstallées en Android 15, **octroiables explicitement par
+  l'utilisateur via `adb shell pm grant`** (aucun root, révocable). C'est la SEULE
+  voie de virtualisation MATÉRIELLE accessible à une application — et elle est
+  **sans interface graphique par conception** (Microdroid = noyau + init Android
+  réels, pas de SystemUI).
+- **Prototype pVM réel** : bouton « Démarrer la pVM » dans le diagnostic — sur
+  matériel AVF-compatible avec permission, démarre une **vraie pVM matérielle
+  ARM64** (noyau Microdroid réel) avec événements réels (statut/payload/erreur)
+  dans la console ; sur matériel non compatible, échec avec la raison précise.
+  Prouver plutôt que prétendre.
+- **Verdict global honnête** (documenté, pas caché) : un Android invité GRAPHIQUE
+  reste impossible sur un HONOR 600 non rooté — émulateur (goldfish/ranchu),
+  Cuttlefish (crosvm+KVM), images AOSP virtio (compilation non distribuable),
+  AVF (sans GUI), Android-x86 (x86→ARM64 : heures de boot). Les 5 voies sont
+  cataloguées avec leurs raisons précises.
+
+### Diagnostic matériel complet
+- Sondes réelles : architecture/SoC, Android+API, **SELinux (getenforce réel)**,
+  /dev/kvm (présent/lisible/écrivable), **/dev/gunyah (Qualcomm)**, AVF (feature
+  système, paquet res, VirtualMachineManager par réflexion, **capacités pVM**
+  protected/non-protected, permission MANAGE_VIRTUAL_MACHINE), pvmfw, RAM réelle,
+  **GL ES + niveaux Vulkan**, propriétés hyperviseur.
+- Classification testée : distingue explicitement **VIRTUALISATION MATÉRIELLE**
+  (KVM lisible / AVF), **ÉMULATION CPU (TCG)**, refuse la **CONTENEURISATION** ;
+  prédiction d'accélération graphique invité (venus sous KVM+Vulkan, logiciel
+  sous TCG).
+- **Root expliqué, jamais demandé** : pourquoi (ouvrir /dev/kvm) et les risques
+  réels (garantie, Play Integrity, SELinux, OTA).
+
+### Réorganisation mobile-first
+- Catalogue Multivers réorganisé : **1) Virtualisation mobile — systèmes réels**
+  (Microdroid AVF, Linux custom AVF, AOSP virtio, émulateur, Cuttlefish,
+  Android-x86, LineageOS, Pixel, constructeurs — avec les badges
+  SIMULATION VISUELLE / IMAGE DISPONIBLE / INCOMPATIBLE / EXPÉRIMENTAL),
+  **2) Invités PC Linux — section secondaire** (conservés, fonctionnels, vos
+  machines intactes), **3) Interfaces SIMULATION VISUELLE** (inchangées).
+- **Mes systèmes mobiles** : 7 actions réelles — Démarrer, Arrêter,
+  **Redémarrer** (stop→start réels), **Paramètres de la machine** (RAM/vCPU
+  réécrits), **Gestion du stockage** (usage réel + suppression disque),
+  **Informations système** (tailles réelles, moteur, date), Désinstaller.
+
+### Interaction invité (préparée pour un invité graphique)
+- Visionneuse VNC enrichie : **boutons navigation réels** (Escape/Home/Menu →
+  événements RFB keyEvent sur le fil), **clavier virtuel** (touches envoyées en
+  keysyms réels), **plein écran** (double-tap ou bouton). Actifs uniquement
+  lorsqu'un invité est réellement connecté — jamais de faux écran Android.
+
+### Tests
+- 8 nouveaux tests : honnêteté moteur (KVM lisible = matériel ; présent mais
+  protégé = TCG ; AVF = matériel mais sans GUI ; conteneurisation refusée),
+  catalogues mobile (AVF expérimental sans téléchargement, AOSP-virtio « NON
+  PUBLIÉE », Android-x86 émulation croisée, propriétaires sans lien),
+  comptage de stockage réel. Total : 52 tests CI.
+
 ## [1.5.0] — 2026-12-29 — Real Android Multiverse
 
 ### Priorité 1 — le catalogue Multivers au démarrage

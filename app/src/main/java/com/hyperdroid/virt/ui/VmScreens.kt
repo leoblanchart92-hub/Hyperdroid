@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Pause
@@ -598,12 +599,114 @@ fun VmDiagnosticsScreen(onBack: () -> Unit) {
             }
         }
 
+        SectionHeader("Diagnostic matériel complet (v1.6.0)")
+        val hw = remember { com.hyperdroid.virt.HardwareDiagnostic.probe(context) }
+        val cls = remember { com.hyperdroid.virt.HardwareClassifier.classify(hw) }
+        GlassCard {
+            Column {
+                DiagnosticRow("Architecture", "${hw.abi} • ${hw.cores} cœurs • SoC ${hw.socModel}")
+                DiagnosticRow("Android", "${hw.androidVersion} (API ${hw.apiLevel})")
+                DiagnosticRow("SELinux", hw.selinux)
+                DiagnosticRow("/dev/kvm", when {
+                    hw.kvmReadable && hw.kvmWritable -> "présent, lisible ET écrivable (root ?)"
+                    hw.kvmReadable -> "présent, lisible (rare sans root)"
+                    hw.kvmPresent -> "présent mais protégé (root requis)"
+                    else -> "absent"
+                })
+                DiagnosticRow("/dev/gunyah (Qualcomm)", if (hw.gunyahPresent) "présent" else "absent")
+                DiagnosticRow("AVF (fonction système)", if (hw.avfFeature) "annoncée" else "non annoncée")
+                DiagnosticRow("Paquet AVF présent", if (hw.avfResPackage) "oui" else "non")
+                DiagnosticRow("VirtualMachineManager", if (hw.avfManagerAvailable) "accessible" else "indisponible")
+                DiagnosticRow(
+                    "Capacités pVM",
+                    when {
+                        hw.avfProtectedVm && hw.avfNonProtectedVm -> "protégées + non protégées"
+                        hw.avfProtectedVm -> "protégées uniquement"
+                        hw.avfNonProtectedVm -> "non protégées uniquement"
+                        else -> "indéterminées"
+                    },
+                )
+                DiagnosticRow("Permission MANAGE_VIRTUAL_MACHINE", if (hw.managePermissionGranted) "accordée" else "non accordée")
+                DiagnosticRow("pvmfw", hw.pvmfwPath ?: "absent")
+                DiagnosticRow("Mémoire", "%.1f Go libres / %.1f Go".format(hw.availableRamGb, hw.totalRamGb))
+                DiagnosticRow("Graphismes", "GL ES ${hw.glEsVersion} • Vulkan ${hw.vulkanVersion}")
+                hw.hypervisorProps.forEach { (k, v) -> DiagnosticRow(k, v) }
+            }
+        }
+
+        GlassCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (cls.engine == com.hyperdroid.virt.HardwareClassifier.EngineVerdict.EMULATION_TCG) Icons.Outlined.Info
+                    else Icons.Outlined.CheckCircle,
+                    null,
+                    tint = if (cls.engine == com.hyperdroid.virt.HardwareClassifier.EngineVerdict.EMULATION_TCG) Hd.Cyan else Hd.Ok,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(cls.engineLabel, color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(cls.guestGraphics, color = Hd.TextMid, fontSize = 11.sp, lineHeight = 15.sp)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            cls.restrictions.forEach {
+                Text("• $it", color = Hd.TextLow, fontSize = 11.sp, lineHeight = 15.sp)
+            }
+            if (cls.avfPermissionMissing) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Commande volontaire (aucun root, révocable) — vous l'exécutez vous-même depuis un ordinateur :",
+                    color = Hd.TextLow, fontSize = 10.sp,
+                )
+                Text(
+                    com.hyperdroid.virt.AvfLauncher.ADB_GRANT_COMMAND,
+                    color = Hd.Cyan, fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                )
+            }
+        }
+
+        SectionHeader("Prototype pVM AVF — noyau Microdroid réel")
+        var avfResult by remember { mutableStateOf<String?>(null) }
+        GlassCard {
+            Text(
+                "Sur un matériel AVF-compatible (permission octroyée), ce prototype démarre une VRAIE machine virtuelle matérielle ARM64 exécutant le noyau Microdroid (Android réel : noyau, init, stockage propres) — sans interface graphique, par conception. Sur un appareil non compatible, le test échoue avec la raison précise : c'est le but (prouver plutôt que prétendre).",
+                color = Hd.TextMid, fontSize = 11.sp, lineHeight = 15.sp,
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                VmAction("Démarrer la pVM", Icons.Outlined.PlayArrow, Hd.Ok) {
+                    avfResult = com.hyperdroid.virt.AvfLauncher.startMicrodroidPrototype(context, "hyperdroid-prototype") {
+                        QemuEngine.appendConsole(it)
+                    }
+                }
+                VmAction("Arrêter la pVM", Icons.Outlined.Block, Hd.Bad) {
+                    avfResult = com.hyperdroid.virt.AvfLauncher.stopMicrodroid(context, "hyperdroid-prototype")
+                }
+            }
+            avfResult?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = Hd.Warn, fontSize = 11.sp, lineHeight = 15.sp)
+            }
+        }
+
+        SectionHeader("Root : pourquoi, risques — pour information uniquement")
+        GlassCard {
+            Text(
+                "Hyperdroid ne demande jamais le root et n'exécute aucune commande cachée. Le root ne servirait qu'à ouvrir /dev/kvm (accélération matérielle KVM) — c'est le SEUL usage envisagé, jamais automatique.\n" +
+                    "Risques réels du root : perte de garantie et de la certification bancaire (Play Integrity), affaiblissement de SELinux, risque d'endommagement du système en cas d'erreur, arrêt des mises à jour OTA. Décision 100 % utilisateur, hors de Hyperdroid.",
+                color = Hd.TextMid, fontSize = 11.sp, lineHeight = 16.sp,
+            )
+        }
+
         SectionHeader("Restrictions réelles d'Android")
         GlassCard {
             Text(
-                "• AVF/Microdroid : service système — une application tierce ne peut pas créer de VM Microdroid. Détecté pour information, jamais appelé.\n" +
-                    "• KVM : réservé au root sur les builds user. Si votre appareil est rooté, Hyperdroid utilisera l'accélération matérielle automatiquement.\n" +
-                    "• QEMU TCG : fonctionne sans privilège mais émule le CPU — lent, adapté aux invités console.\n" +
+                "• AVF/Microdroid : System API @SystemApi (API 34+) — jamais disponibles aux apps tierces sans octroi explicite (ADB). Le prototype ci-dessus le prouve par la reflection et rapporte chaque échec.\n" +
+                    "• KVM : réservé au root sur les builds user (SELinux). Si accessible, Hyperdroid utilisera l'accélération matérielle automatiquement.\n" +
+                    "• QEMU TCG : émulation CPU — jamais présentée comme de la virtualisation matérielle.\n" +
+                    "• Conteneurisation Android (chroot/LXC) : non utilisée — pas de vraies VMs isolées.\n" +
                     "• Hyperdroid ne contourne aucune protection Android et ne tue aucune autre application.",
                 color = Hd.TextMid, fontSize = 11.sp, lineHeight = 16.sp,
             )

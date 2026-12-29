@@ -11,6 +11,28 @@ changer de téléphone.
 > libres) dans son propre espace de stockage — distinctes des « Démonstrations
 > visuelles » qui restent des simulations graphiques.
 
+## Fonctionnalités (v1.6.0)
+
+### True Mobile OS Virtualization (nouveau v1.6.0)
+- **Diagnostic matériel complet** : SELinux, /dev/kvm (permissions réelles),
+  /dev/gunyah, AVF complet (fonction, paquet, VirtualMachineManager, capacités
+  pVM, permission, pvmfw), GL ES/Vulkan, RAM — avec verdict testé distinguant
+  **virtualisation matérielle / émulation CPU**, refus explicite de la
+  conteneurisation, et root expliqué (jamais demandé, risques réels listés).
+- **Prototype pVM AVF réel** : démarre une vraie machine virtuelle matérielle
+  ARM64 (noyau Microdroid Android réel, sans GUI par conception) sur matériel
+  compatible avec la permission `MANAGE_VIRTUAL_MACHINE` — octroi **volontaire
+  par ADB** (commande affichée, sans root, révocable). Sur matériel non
+  compatible : échec motivé, jamais un faux succès.
+- **Catalogue mobile-first** : voies réelles (AVF, AOSP virtio, émulateur,
+  Cuttlefish, Android-x86) avec verdicts sourcés ; PC Linux conservés mais
+  **secondaires** ; simulations visuelles inchangées et étiquetées.
+- **Mes systèmes mobiles** : Démarrer / Arrêter / Redémarrer / Paramètres
+  (RAM-vCPU réels) / Gestion du stockage (usage réel, suppression disque) /
+  Informations système / Désinstaller.
+- **Viewer VNC interactif** : navigation (Escape/Home/Menu), clavier (keysyms
+  réels), plein écran — actifs seulement avec un invité réellement connecté.
+
 ## Fonctionnalités (v1.5.0)
 
 ### Real Android Multiverse (nouveau v1.5.0)
