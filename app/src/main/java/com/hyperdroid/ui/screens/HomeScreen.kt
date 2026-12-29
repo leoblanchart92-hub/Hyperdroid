@@ -289,6 +289,15 @@ fun HomeScreen(
         // ---- Visual demonstrations (simulations, clearly labeled)
         SectionHeader("Démonstrations visuelles")
 
+        // ---- Multiverse entry (v1.4.0): visual catalogue experience
+        GradientButton(
+            label = "Multivers — Catalogue Android",
+            leading = { Icon(Icons.Outlined.Dns, null, tint = Color.White, modifier = Modifier.size(18.dp)) },
+            modifier = Modifier.fillMaxWidth(),
+            gradient = Hd.AccentGradient,
+            onClick = onOpenCatalog,
+        )
+
         // ---- Quick launch (OS Switcher)
         GradientButton(
             label = "Changer de système — OS Switcher",
@@ -380,7 +389,7 @@ fun HomeScreen(
                     .clickable(onClick = onOpenCatalog)
                     .padding(vertical = 13.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text("Catalogue détaillé", color = Hd.TextMid, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
+            ) { Text("Multivers", color = Hd.TextMid, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
             Box(
                 Modifier
                     .weight(1f)

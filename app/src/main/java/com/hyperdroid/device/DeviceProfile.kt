@@ -25,6 +25,8 @@ enum class OsDistribution(
     LINEAGE("LineageOS", "LineageOS Community", Color(0xFF67C23A), "L"),
     EOS("/e/OS", "/e/ Foundation", Color(0xFF4CAF7D), "e"),
     AOSP("Android AOSP", "AOSP", Color(0xFF64B5F6), "A"),
+    NOTHING_OS("Nothing OS", "Nothing", Color(0xFFE9EAEC), "N"),
+    WINDOWS_PHONE("Windows Phone", "Microsoft", Color(0xFF1E9BE9), "W"),
     OTHER("Android", "Inconnu", Color(0xFF90A4AE), "?"),
 }
 

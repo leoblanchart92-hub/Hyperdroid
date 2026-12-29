@@ -2,9 +2,14 @@ package com.hyperdroid
 
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +57,9 @@ import com.hyperdroid.prefs.HyperPrefs
 import com.hyperdroid.sim.ui.SimRoot
 import com.hyperdroid.ui.screens.CatalogScreen
 import com.hyperdroid.ui.screens.HomeScreen
+import com.hyperdroid.ui.screens.MultiverseFlagsScreen
+import com.hyperdroid.ui.screens.MultiverseScreen
+import com.hyperdroid.ui.screens.MultiverseSetupScreen
 import com.hyperdroid.ui.screens.OsDetailScreen
 import com.hyperdroid.ui.screens.PhoneScreen
 import com.hyperdroid.ui.screens.SettingsScreen
@@ -70,6 +78,9 @@ sealed class Screen {
     data object Phone : Screen()
     data object Settings : Screen()
     data object Catalog : Screen()
+    data object Multiverse : Screen()
+    data class MultiverseSetup(val osId: String) : Screen()
+    data class MultiverseFlags(val osId: String) : Screen()
     data object Switcher : Screen()
     data object Virtualization : Screen()
     data object VmList : Screen()
@@ -84,6 +95,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         HyperPrefs.init(this)
+        com.hyperdroid.prefs.MultiverseFlags.init(this)
         com.hyperdroid.perf.PerfController.init(this)
         // Release caches when the system asks for memory — real integration
         // with the Android memory lifecycle (onTrimMemory).
@@ -158,6 +170,8 @@ fun AppRoot() {
     BackHandler(enabled = screen != Screen.Home && screen !is Screen.Simulation) {
         screen = when (screen) {
             is Screen.OsDetail -> Screen.Catalog
+            is Screen.MultiverseSetup, is Screen.MultiverseFlags -> Screen.Multiverse
+            is Screen.Multiverse -> Screen.Home
             is Screen.VmCreate, is Screen.VmConsole -> Screen.VmList
             is Screen.VmList, is Screen.VmDiagnostics,
             is Screen.Catalog, is Screen.Switcher, is Screen.Virtualization -> Screen.Home
@@ -179,11 +193,24 @@ fun AppRoot() {
                 if (loading) {
                     LoadingScreen()
                 } else {
-                    when (val s = screen) {
+                    AnimatedContent(
+                        targetState = screen,
+                        transitionSpec = {
+                            if (HyperPrefs.reducedAnimations) {
+                                fadeIn(tween(1)) togetherWith fadeOut(tween(1))
+                            } else {
+                                (fadeIn(tween(240)) + slideInHorizontally(tween(240)) { it / 12 }) togetherWith
+                                    (fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { -it / 14 })
+                            }
+                        },
+                        contentKey = { it::class },
+                        label = "screens",
+                    ) { s ->
+                    when (s) {
                         is Screen.Home -> HomeScreen(
                             profile = current!!,
                             onOpenSwitcher = { screen = Screen.Switcher },
-                            onOpenCatalog = { screen = Screen.Catalog },
+                            onOpenCatalog = { screen = Screen.Multiverse },
                             onOpenOs = { screen = Screen.OsDetail(it) },
                             onResumeEnvironment = { launchEnvironment(it) },
                             onOpenVmList = { screen = Screen.VmList },
@@ -198,6 +225,24 @@ fun AppRoot() {
                             onOpenVirtualizationProbe = { screen = Screen.Virtualization },
                         )
                         is Screen.Catalog -> CatalogScreen(current!!, onOpenOs = { screen = Screen.OsDetail(it) })
+                        is Screen.Multiverse -> MultiverseScreen(
+                            profile = current!!,
+                            onBack = { screen = Screen.Home },
+                            onOpenSetup = { screen = Screen.MultiverseSetup(it) },
+                            onOpenOsFlags = { screen = Screen.MultiverseFlags(it) },
+                            onOpenVmStudio = { screen = Screen.VmList },
+                            onOpenDetailedCatalog = { screen = Screen.Catalog },
+                        )
+                        is Screen.MultiverseSetup -> MultiverseSetupScreen(
+                            profile = current!!,
+                            osId = s.osId,
+                            onBack = { screen = Screen.Multiverse },
+                            onLaunch = { launchEnvironment(s.osId) },
+                        )
+                        is Screen.MultiverseFlags -> MultiverseFlagsScreen(
+                            osId = s.osId,
+                            onBack = { screen = Screen.Multiverse },
+                        )
                         is Screen.Switcher -> SwitcherScreen(
                             profile = current!!,
                             onBack = { screen = Screen.Home },
@@ -238,6 +283,7 @@ fun AppRoot() {
                                 LoadingScreen()
                             }
                         }
+                    }
                     }
                 }
             }

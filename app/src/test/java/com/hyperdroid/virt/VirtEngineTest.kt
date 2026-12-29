@@ -45,6 +45,43 @@ class VirtEngineTest {
     }
 
     @Test
+    fun `tcg multithread flag emits real accel argument`() {
+        val off = QemuArgsBuilder.buildArgs(
+            "/q/bin/qemu-system-aarch64", config(), useKvm = false,
+            options = VirtLaunchOptions(tcgMultiThread = false),
+        )
+        val on = QemuArgsBuilder.buildArgs(
+            "/q/bin/qemu-system-aarch64", config(), useKvm = false,
+            options = VirtLaunchOptions(tcgMultiThread = true),
+        )
+        assertTrue(!off.contains("tcg,thread=multi"))
+        assertTrue(on.contains("-accel"))
+        assertTrue(on.contains("tcg,thread=multi"))
+    }
+
+    @Test
+    fun `guest networking flag switches nic from none to user`() {
+        val off = QemuArgsBuilder.buildArgs("/q/bin", config(), useKvm = false, options = VirtLaunchOptions())
+        val on = QemuArgsBuilder.buildArgs("/q/bin", config(), useKvm = false, options = VirtLaunchOptions(userNetworking = true))
+        val nicOff = off[off.indexOf("-nic") + 1]
+        val nicOn = on[on.indexOf("-nic") + 1]
+        assertEquals("none", nicOff)
+        assertEquals("user", nicOn)
+    }
+
+    @Test
+    fun `vnc display flag replaces nographic with vnc server args`() {
+        val args = QemuArgsBuilder.buildArgs(
+            "/q/bin", config(), useKvm = false,
+            options = VirtLaunchOptions(vncDisplay = true),
+        )
+        assertTrue(!args.contains("-nographic"))
+        assertTrue(args.contains("-display")); assertTrue(args.contains("none"))
+        assertTrue(args.contains("-serial")); assertTrue(args.contains("stdio"))
+        assertTrue(args.contains("-vnc")); assertTrue(args.contains("127.0.0.1:1"))
+    }
+
+    @Test
     fun `disk adds virtio block device`() {
         val args = QemuArgsBuilder.buildArgs("/q/bin/qemu", config(disk = "/k/disk.img"), useKvm = false)
         assertTrue(args.contains("-drive"))
