@@ -66,7 +66,7 @@ class GuestOsCatalogTest {
     @Test
     fun `byte formatting is human readable`() {
         assertEquals("512 o", InstallManager.formatBytes(512L))
-        assertEquals("1,0 Ko".replace(",", "."), InstallManager.formatBytes(1024L).replace(",", "."))
+        assertEquals("1 Ko", InstallManager.formatBytes(1024L))
         assertTrue(InstallManager.formatBytes(5 * 1024L * 1024L).endsWith("Mo"))
     }
 }

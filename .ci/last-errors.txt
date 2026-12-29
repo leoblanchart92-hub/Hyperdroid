@@ -1,4 +1,0 @@
-> Task :app:testReleaseUnitTest FAILED
-GuestOsCatalogTest > byte formatting is human readable FAILED
-    org.junit.ComparisonFailure at GuestOsCatalogTest.kt:69
-BUILD FAILED in 40s
