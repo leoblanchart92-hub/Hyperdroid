@@ -1,0 +1,5 @@
+> Task :app:compileReleaseKotlin FAILED
+e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/ui/screens/MultiverseScreen.kt:164:26 None of the following candidates is applicable:
+e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/ui/screens/MultiverseScreen.kt:662:35 Unresolved reference 'launch'.
+e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/virt/InstallManager.kt:158:47 Too many arguments for 'fun File.outputStream(): FileOutputStream'.
+BUILD FAILED in 21s
