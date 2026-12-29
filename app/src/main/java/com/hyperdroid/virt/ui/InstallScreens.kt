@@ -378,7 +378,7 @@ fun InstalledSystemsScreen(
                             expandedSettings = if (expandedSettings == entry.vmId) null else entry.vmId
                         }
                         VmAction("Stockage", Icons.Outlined.Storage, Hd.Cyan, enabled = true) {
-                            storageInfo = MobileOsManager.storageUsage(context, entry.vmId)
+                            storageUsage = MobileOsManager.storageUsage(context, entry.vmId)
                             expandedSettings = null
                             expandedInfo = null
                             showStorage = entry.vmId

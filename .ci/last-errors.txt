@@ -1,5 +1,0 @@
-> Task :app:compileReleaseKotlin FAILED
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/virt/HardwareDiagnostic.kt:77:72 Unresolved reference 'FEATURE_VIRTUALIZATION_FRAMEWORK'.
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/virt/ui/InstallScreens.kt:381:29 Unresolved reference 'storageInfo'.
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/virt/ui/VncViewer.kt:223:14 Unresolved reference 'clip'.
-BUILD FAILED in 17s

@@ -74,7 +74,9 @@ object HardwareDiagnostic {
             kvmWritable = runCatching { kvmFile.exists() && kvmFile.canWrite() }.getOrDefault(false),
             gunyahPresent = runCatching { File("/dev/gunyah").exists() }.getOrDefault(false),
             avfFeature = runCatching {
-                context.packageManager.hasSystemFeature(PackageManager.FEATURE_VIRTUALIZATION_FRAMEWORK)
+                // FEATURE_VIRTUALIZATION_FRAMEWORK is @SystemApi — use the raw
+                // public hasSystemFeature(String) overload with the literal.
+                context.packageManager.hasSystemFeature("android.software.virtualization_framework")
             }.getOrDefault(false),
             avfResPackage = runCatching {
                 context.packageManager.getPackageInfo("com.android.virtualmachine.res", 0) != null
