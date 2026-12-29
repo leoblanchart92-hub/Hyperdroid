@@ -1,0 +1,12 @@
+e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/prefs/MultiverseFlags.kt:26:9 Platform declaration clash: The following declarations have the same JVM signature (setExperimentalAndroidGuest(Z)V):
+e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/prefs/MultiverseFlags.kt:28:9 Platform declaration clash: The following declarations have the same JVM signature (setTcgMultiThread(Z)V):
+e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/prefs/MultiverseFlags.kt:30:9 Platform declaration clash: The following declarations have the same JVM signature (setGuestNetworkingUser(Z)V):
+e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/prefs/MultiverseFlags.kt:32:9 Platform declaration clash: The following declarations have the same JVM signature (setGuestDisplayVnc(Z)V):
+e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/prefs/MultiverseFlags.kt:34:9 Platform declaration clash: The following declarations have the same JVM signature (setVerboseConsole(Z)V):
+e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/prefs/MultiverseFlags.kt:48:5 Platform declaration clash: The following declarations have the same JVM signature (setExperimentalAndroidGuest(Z)V):
+e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/prefs/MultiverseFlags.kt:49:5 Platform declaration clash: The following declarations have the same JVM signature (setTcgMultiThread(Z)V):
+e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/prefs/MultiverseFlags.kt:50:5 Platform declaration clash: The following declarations have the same JVM signature (setGuestNetworkingUser(Z)V):
+e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/prefs/MultiverseFlags.kt:51:5 Platform declaration clash: The following declarations have the same JVM signature (setGuestDisplayVnc(Z)V):
+e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/prefs/MultiverseFlags.kt:52:5 Platform declaration clash: The following declarations have the same JVM signature (setVerboseConsole(Z)V):
+> Task :app:compileReleaseKotlin FAILED
+BUILD FAILED in 26s
