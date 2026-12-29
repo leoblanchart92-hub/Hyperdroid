@@ -1,5 +1,0 @@
-e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
-> Task :app:testReleaseUnitTest FAILED
-MobileVirtualizationTest > mobile catalog contains every requested real engine path FAILED
-    java.lang.AssertionError at MobileVirtualizationTest.kt:127
-BUILD FAILED in 46s

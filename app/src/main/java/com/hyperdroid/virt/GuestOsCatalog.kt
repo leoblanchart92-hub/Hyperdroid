@@ -353,7 +353,7 @@ object GuestOsCatalog {
 
     private val MOBILE_IDS = listOf(
         "microdroid-avf", "linux-custom-avf", "aosp-virtio-source",
-        "android-emulator-arm64", "android-cuttlefish", "android-x86-cross",
+        "android-aosp-emulator", "android-cuttlefish", "android-x86-cross",
         "lineageos", "pixel", "magicos", "honor_os", "hyperos",
         "one_ui", "coloros", "oxygenos", "nothing_os", "windows_phone",
     )
