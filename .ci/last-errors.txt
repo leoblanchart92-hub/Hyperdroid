@@ -1,0 +1,6 @@
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+> Task :app:testReleaseUnitTest FAILED
+VncRfbTest > pointer and key events emit correct wire bytes FAILED
+    java.lang.AssertionError at VncRfbTest.kt:155
+VncRfbTest > server init parses geometry format and name FAILED
+BUILD FAILED in 36s
