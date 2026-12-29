@@ -12,8 +12,8 @@ android {
         applicationId = "com.hyperdroid"
         minSdk = 29
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.2.0"
+        versionCode = 5
+        versionName = "1.3.0"
     }
 
     signingConfigs {
@@ -80,6 +80,10 @@ dependencies {
 
     // Coroutines for IO work (device detection, update download).
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // Real virtualization engine: XZ decompression for Termux Packages index
+    // and .deb payloads (public domain, pure JVM).
+    implementation("org.tukaani.xz:xz:1.9")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 

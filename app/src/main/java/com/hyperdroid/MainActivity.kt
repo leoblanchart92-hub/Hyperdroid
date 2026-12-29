@@ -72,6 +72,10 @@ sealed class Screen {
     data object Catalog : Screen()
     data object Switcher : Screen()
     data object Virtualization : Screen()
+    data object VmList : Screen()
+    data object VmCreate : Screen()
+    data object VmDiagnostics : Screen()
+    data class VmConsole(val vmId: String) : Screen()
     data class OsDetail(val osId: String) : Screen()
     data class Simulation(val osId: String) : Screen()
 }
@@ -154,6 +158,8 @@ fun AppRoot() {
     BackHandler(enabled = screen != Screen.Home && screen !is Screen.Simulation) {
         screen = when (screen) {
             is Screen.OsDetail -> Screen.Catalog
+            is Screen.VmCreate, is Screen.VmConsole -> Screen.VmList
+            is Screen.VmList, is Screen.VmDiagnostics,
             is Screen.Catalog, is Screen.Switcher, is Screen.Virtualization -> Screen.Home
             else -> Screen.Home
         }
@@ -178,14 +184,18 @@ fun AppRoot() {
                             profile = current!!,
                             onOpenSwitcher = { screen = Screen.Switcher },
                             onOpenCatalog = { screen = Screen.Catalog },
-                            onOpenVirtualization = { screen = Screen.Virtualization },
                             onOpenOs = { screen = Screen.OsDetail(it) },
                             onResumeEnvironment = { launchEnvironment(it) },
+                            onOpenVmList = { screen = Screen.VmList },
+                            onOpenVmCreate = { screen = Screen.VmCreate },
+                            onOpenVmDiagnostics = { screen = Screen.VmDiagnostics },
                         )
                         is Screen.Phone -> PhoneScreen(current!!)
                         is Screen.Settings -> SettingsScreen(
                             updateState = updateState,
                             onWipeSimData = { /* data cleared; instances reload lazily */ },
+                            onOpenVmList = { screen = Screen.VmList },
+                            onOpenVirtualizationProbe = { screen = Screen.Virtualization },
                         )
                         is Screen.Catalog -> CatalogScreen(current!!, onOpenOs = { screen = Screen.OsDetail(it) })
                         is Screen.Switcher -> SwitcherScreen(
@@ -201,6 +211,20 @@ fun AppRoot() {
                             onOpenVirtualization = { screen = Screen.Virtualization },
                         )
                         is Screen.Virtualization -> VirtualizationScreen(current!!, onBack = { screen = Screen.Home })
+                        is Screen.VmList -> com.hyperdroid.virt.ui.VmListScreen(
+                            onBack = { screen = Screen.Home },
+                            onCreate = { screen = Screen.VmCreate },
+                            onOpenConsole = { screen = Screen.VmConsole(it) },
+                        )
+                        is Screen.VmCreate -> com.hyperdroid.virt.ui.VmCreateScreen(
+                            onBack = { screen = Screen.VmList },
+                            onCreated = { screen = Screen.VmList },
+                        )
+                        is Screen.VmDiagnostics -> com.hyperdroid.virt.ui.VmDiagnosticsScreen(onBack = { screen = Screen.Home })
+                        is Screen.VmConsole -> com.hyperdroid.virt.ui.VmConsoleScreen(
+                            vmId = s.vmId,
+                            onBack = { screen = Screen.VmList },
+                        )
                         is Screen.Simulation -> {
                             val entry = OsCatalog.byId(s.osId)
                             if (entry != null) {

@@ -169,6 +169,12 @@ fun NoticeBanner(text: String, tint: Color, modifier: Modifier = Modifier) {
 
 private fun solidBrush(color: Color): Brush = Brush.linearGradient(listOf(color, color))
 
+/** Runs [action] exactly once per composition lifetime of the caller. */
+@Composable
+fun rememberOnce(action: () -> Unit) {
+    androidx.compose.runtime.LaunchedEffect(Unit) { action() }
+}
+
 /** Empty state with icon, used by catalogue and manager screens. */
 @Composable
 fun EmptyState(icon: ImageVector, title: String, text: String, modifier: Modifier = Modifier) {

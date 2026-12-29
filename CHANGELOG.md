@@ -3,6 +3,71 @@
 Toutes les versions suivent le versionnage sémantique. Les sections ci-dessous sont
 reprises automatiquement dans les GitHub Releases.
 
+## [1.3.0] — 2026-12-28 — Moteur de virtualisation RÉEL
+
+### Résumé honnête
+- Hyperdroid exécute désormais de **vraies machines virtuelles** : un vrai processus
+  QEMU (`qemu-system-aarch64`) lance un vrai noyau invité (Alpine Linux ou Debian),
+  avec console série réelle, suspend/reprise réels (signaux SIGSTOP/SIGCONT) et
+  arrêt propre (SIGTERM puis SIGKILL).
+- **QEMU TCG = émulation CPU, pas de la virtualisation matérielle.** Sans accès
+  `/dev/kvm` (réservé au root sur les builds Android user), l'invité s'exécute en
+  interprétation du code machine : comptez ~1 à 5 minutes jusqu'au prompt sur un
+  Alpine netboot. Si un appareil rooté expose `/dev/kvm` lisible, Hyperdroid
+  l'utilise automatiquement (`-enable-kvm`, `-cpu host`) — jamais l'inverse, jamais
+  de confusion entre les deux modes dans l'interface.
+- **AVF/Microdroid** : service système Android — une application tierce ne peut pas
+  créer de VM Microdroid. Hyperdroid le *détecte* (sonde) et l'explique, il ne
+  prétend jamais l'utiliser.
+
+### Ajouté — moteur
+- Téléchargement et installation du moteur QEMU **réel** depuis le dépôt officiel
+  Termux (`packages.termux.dev`, paquets Android GPL) : lecture de l'index
+  `Packages.xz`, résolution complète des dépendances de `qemu-system-aarch64`,
+  téléchargement des `.deb`, **vérification SHA-256 contre l'index officiel**,
+  extraction `data.tar.xz` vers le stockage privé de l'app, binaire rendu
+  exécutable. Annulable à tout instant ; échec = moteur non installé, jamais de
+  simulacre.
+- Détection backend réelle : `/dev/kvm` (présent + lisible), propriété
+  `ro.boot.hypervisor.*`, service AVF (réflexion), QEMU installé. Classification
+  automatique KVM → QEMU TCG → incompatibilité explicite.
+- Gestionnaire de VM : création (RAM 256–2048 Mo, 1–4 vCPU, disque 0–4096 Mo),
+  démarrage avec garde mémoire réelle (réserve minimale 420 Mo, une seule VM
+  active), états arrêtée/démarrage/active/suspendue/erreur, console bornée à 600
+  lignes, suppression propre (fichiers + disque).
+
+### Ajouté — images invitées (officielles, libres, vérifiées)
+- **Alpine Linux aarch64 netboot** (`dl-cdn.alpinelinux.org`) : résolution de
+  `latest-releases.yaml` officiel, SHA-256 même origine, extraction vmlinuz/initramfs.
+- **Debian installer arm64 netboot** (`d-i.debian.org`) : initrd.gz + vmlinuz,
+  SHA-256 depuis `SHA256SUMS` officiel.
+- Pour chaque système constructeur (MagicOS, HyperOS, One UI, OxygenOS, ColorOS,
+  Pixel, EMUI/HONOR OS, Android AOSP invité) : statut **« IMAGE NON DISPONIBLE »**
+  affiché avec la vraie explication (firmware propriétaire lié aux appareils,
+  aucune image QEMU redistribuable). Aucune fausse image, aucune source douteuse.
+
+### Ajouté — interface
+- Accueil : section « Machines virtuelles réelles » (état du moteur, nombre de VMs,
+  bouton « Créer une machine ») distincte de la section « Démonstrations
+  visuelles » ; pied de page explicite (VM réelles vs simulations).
+- Écrans : Machines virtuelles, Créer une machine (catalogue + curseurs de
+  ressources + progression téléchargement annulable), Console série, Diagnostic de
+  virtualisation (sondes réelles + restrictions Android expliquées).
+- Paramètres : section Virtualisation réelle ; l'ancienne sonde v1.2 reste
+  accessible pour référence.
+- Les simulateurs v1.0–v1.2 sont conservés intacts sous « Démonstrations
+  visuelles » — jamais mélangés aux VM réelles.
+
+### Tests
+- 15 nouveaux tests unitaires JVM : arguments QEMU (KVM vs TCG, disque virtio,
+  bornes RAM/vCPU), résolution de dépendances Debian, lecture ar/tar/xz + déb,
+  extraction exécutable, SHA-256 (vecteur connu), garde mémoire, signaux
+  suspend/reprise, honnêteté du catalogue (seules images libres disponibles,
+  constructeurs jamais bootables). Total : 25 tests CI.
+- **Limite déclarée** : la CI compile et teste la logique ; elle ne prouve PAS
+  qu'une VM démarre sur un téléphone physique — l'étape finale se vérifie sur
+  l'appareil (HONOR 600, 8 Go).
+
 ## [1.2.0] — 2026-12-28
 
 ### Corrigé — le simulateur refuse de démarrer (blocage RAM)

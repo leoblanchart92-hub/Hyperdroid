@@ -21,10 +21,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.RocketLaunch
 import androidx.compose.material.icons.outlined.SwapHorizontalCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -53,6 +54,8 @@ import com.hyperdroid.sim.SimPackageManager
 import com.hyperdroid.sim.ui.SimWallpaperPreview
 import com.hyperdroid.sim.SimSpecs
 import com.hyperdroid.ui.theme.AuroraOrb
+import com.hyperdroid.virt.BackendDetector
+import com.hyperdroid.virt.VmManager
 import com.hyperdroid.ui.theme.GlassCard
 import com.hyperdroid.ui.theme.GradientButton
 import com.hyperdroid.ui.theme.Hd
@@ -71,9 +74,11 @@ fun HomeScreen(
     profile: DeviceProfile,
     onOpenSwitcher: () -> Unit,
     onOpenCatalog: () -> Unit,
-    onOpenVirtualization: () -> Unit,
     onOpenOs: (String) -> Unit,
     onResumeEnvironment: (String) -> Unit,
+    onOpenVmList: () -> Unit,
+    onOpenVmCreate: () -> Unit,
+    onOpenVmDiagnostics: () -> Unit,
 ) {
     val context = LocalContext.current
     val version = remember { UpdateManager.currentVersion(context) }
@@ -227,6 +232,63 @@ fun HomeScreen(
             }
         }
 
+        // ---- REAL virtual machines (QEMU engine) — clearly separate from demos
+        SectionHeader("Machines virtuelles réelles")
+        GlassCard {
+            val engineReady = BackendDetector.qemuInstalled(context)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Dns, null, tint = if (engineReady) Hd.Ok else Hd.Warn, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (engineReady) "Moteur QEMU installé" else "Moteur QEMU non installé",
+                        color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        if (engineReady)
+                            "VM réelle : processus invité isolé, console série, arrêt propre."
+                        else
+                            "Téléchargez le moteur officiel (Termux, GPL) depuis « Créer une machine » (~50–90 Mo).",
+                        color = Hd.TextLow, fontSize = 10.sp, lineHeight = 13.sp,
+                    )
+                }
+                StatPill("VMs", VmManager.snapshot.vms.size.toString())
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GradientButton(
+                    label = "Créer une machine",
+                    leading = { Icon(Icons.Outlined.AddCircleOutline, null, tint = Color.White, modifier = Modifier.size(16.dp)) },
+                    modifier = Modifier.weight(1.3f),
+                    gradient = Hd.AccentGradient,
+                    onClick = onOpenVmCreate,
+                )
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .clip(Hd.SmallShape)
+                        .background(Hd.PanelHi)
+                        .clickable(onClick = onOpenVmList)
+                        .padding(vertical = 13.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text("Mes VMs", color = Hd.TextMid, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Capacités de votre appareil : ", color = Hd.TextLow, fontSize = 11.sp)
+                Text(
+                    "Diagnostic de virtualisation",
+                    color = Hd.Cyan,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable(onClick = onOpenVmDiagnostics),
+                )
+            }
+        }
+
+        // ---- Visual demonstrations (simulations, clearly labeled)
+        SectionHeader("Démonstrations visuelles")
+
         // ---- Quick launch (OS Switcher)
         GradientButton(
             label = "Changer de système — OS Switcher",
@@ -324,14 +386,14 @@ fun HomeScreen(
                     .weight(1f)
                     .clip(Hd.SmallShape)
                     .background(Hd.Panel)
-                    .clickable(onClick = onOpenVirtualization)
+                    .clickable(onClick = onOpenVmDiagnostics)
                     .padding(vertical = 13.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.RocketLaunch, null, tint = Hd.Cyan, modifier = Modifier.size(15.dp))
+                    Icon(Icons.Outlined.Dns, null, tint = Hd.Cyan, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Virtualisation", color = Hd.TextMid, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text("Diagnostic VM", color = Hd.TextMid, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -342,7 +404,7 @@ fun HomeScreen(
         }
 
         Text(
-            "Hyperdroid v$version — les simulations restent des simulations : aucun système réel n'est jamais installé.",
+            "Hyperdroid v$version — Machines virtuelles : réelles (moteur QEMU). Démonstrations visuelles : simulations graphiques, aucun système réel n'y est jamais installé.",
             color = Hd.TextLow, fontSize = 10.sp, lineHeight = 14.sp,
         )
     }

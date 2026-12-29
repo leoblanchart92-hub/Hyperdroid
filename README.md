@@ -5,8 +5,36 @@ technologie le permet — virtualiser différents systèmes d'exploitation mobil
 changer de téléphone.
 
 > **Transparence totale** : une *simulation* est toujours annoncée comme simulation.
-> Hyperdroid n'installe jamais de système réel, ne modifie aucun firmware, ne débloque
-> aucun bootloader et ne demande aucun root.
+> Hyperdroid n'installe jamais de système réel **sur votre téléphone hôte**, ne modifie
+> aucun firmware, ne débloque aucun bootloader et ne demande aucun root. Depuis la
+> v1.3.0, il exécute en revanche de **vraies machines virtuelles** (QEMU, noyaux Linux
+> libres) dans son propre espace de stockage — distinctes des « Démonstrations
+> visuelles » qui restent des simulations graphiques.
+
+## Fonctionnalités (v1.3.0)
+
+### Moteur de virtualisation RÉEL (nouveau v1.3.0)
+- **Vraies machines virtuelles** : Hyperdroid télécharge et installe le vrai
+  `qemu-system-aarch64` (paquets officiels Termux, GPL, SHA-256 vérifiés depuis
+  l'index), puis démarre de vrais noyaux invités avec console série réelle,
+  suspend/reprise (SIGSTOP/SIGCONT) et arrêt propre (SIGTERM→SIGKILL).
+- **Images invitées officielles et libres** : Alpine Linux aarch64 netboot
+  (`dl-cdn.alpinelinux.org`, SHA-256 via `latest-releases.yaml`) et Debian
+  installer arm64 (`d-i.debian.org`, SHA-256 via `SHA256SUMS`).
+- **Honnêteté technique** : QEMU TCG est de l'émulation CPU (lent, ~1–5 min
+  jusqu'au prompt sur Alpine), pas de la virtualisation matérielle. L'accès
+  `/dev/kvm` (root sur builds user) est détecté et utilisé automatiquement s'il
+  existe — jamais simulé. AVF/Microdroid est un service système : détecté et
+  expliqué, jamais prétendu utilisable par une app tierce.
+- **Systèmes constructeurs** (MagicOS, HyperOS, One UI, OxygenOS, ColorOS, Pixel,
+  EMUI/HONOR OS, AOSP invité) : statut « IMAGE NON DISPONIBLE » avec la vraie
+  raison — pas d'image redistribuable, pas de firmware propriétaire.
+- **Ressources maîtrisées** : une seule VM active, RAM 256–2048 Mo, 1–4 vCPU,
+  disque 0–4096 Mo, garde mémoire réelle au démarrage (réserve 420 Mo), aucune
+  autre application Android n'est jamais tuée.
+- **15 tests unitaires JVM** dédiés au moteur (arguments QEMU, dépendances,
+  archives, SHA-256, gardes, honnêteté du catalogue). La CI ne prouve pas qu'une
+  VM démarre sur téléphone physique : cette validation se fait sur l'appareil.
 
 ## Fonctionnalités (v1.2.0)
 
