@@ -378,6 +378,7 @@ object InstalledOsManager {
         val diskMb: Int,
         val engine: String,
         val compatState: String,
+        val installedAtMs: Long,
     )
 
     var entries by mutableStateOf<List<InstalledEntry>>(emptyList())
@@ -402,12 +403,18 @@ object InstalledOsManager {
                         diskMb = o.getInt("diskMb"),
                         engine = o.getString("engine"),
                         compatState = o.getString("compatState"),
+                        installedAtMs = if (o.has("installedAtMs")) o.getLong("installedAtMs") else 0L,
                     )
                 }.getOrNull()
             }?.sortedBy { it.displayName } ?: emptyList()
     }
 
     fun forCandidate(candidateId: String): InstalledEntry? = entries.firstOrNull { it.candidateId == candidateId }
+
+    fun forCandidateByVm(context: Context, vmId: String): InstalledEntry? {
+        if (entries.isEmpty()) reload(context)
+        return entries.firstOrNull { it.vmId == vmId }
+    }
 
     /** Uninstalls the VM files AND the record. Returns the VM id removed. */
     fun uninstall(context: Context, candidateId: String): String? {

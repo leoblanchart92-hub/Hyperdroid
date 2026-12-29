@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
@@ -62,6 +63,7 @@ import com.hyperdroid.virt.GuestOsCatalog
 import com.hyperdroid.virt.InstallManager
 import com.hyperdroid.virt.InstallVerdict
 import com.hyperdroid.virt.InstalledOsManager
+import com.hyperdroid.virt.MobileOsManager
 import com.hyperdroid.virt.QemuEngine
 import com.hyperdroid.virt.VmManager
 import com.hyperdroid.virt.VmState
@@ -80,6 +82,7 @@ fun InstallFlowScreen(
     candidateId: String,
     onBack: () -> Unit,
     onOpenConsole: (String) -> Unit,
+    onOpenDiagnostics: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -142,6 +145,23 @@ fun InstallFlowScreen(
                 "Aucun téléchargement n'est proposé : offrir un fichier que notre moteur ne peut pas démarrer serait une fausse fonctionnalité.",
                 color = Hd.TextLow, fontSize = 10.sp,
             )
+        } else if (candidate.verdict == InstallVerdict.EXPERIMENTAL) {
+            // Real engine path (hardware virtualization) whose availability is
+            // decided by the device itself — never promised, always probed.
+            GlassCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Info, null, tint = Hd.Cyan, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text("Voie réelle — dépend de votre matériel", color = Hd.Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Aucun téléchargement : c'est une capacité matérielle du téléphone, pas une image. Le diagnostic réel de votre appareil détermine si elle est utilisable, et affiche la commande ADB volontaire (sans root) quand une permission est requise.",
+                    color = Hd.TextMid, fontSize = 11.sp, lineHeight = 15.sp,
+                )
+                Text(candidate.engineRequirement, color = Hd.TextLow, fontSize = 11.sp, lineHeight = 15.sp)
+            }
+            GradientVMButton("DIAGNOSTIC MATÉRIEL DE VOTRE APPAREIL", Hd.Accent) { onOpenDiagnostics() }
         } else {
             // Steps checklist (real state mapping)
             SectionHeader("Pipeline d'installation (étapes réelles)")
@@ -264,6 +284,14 @@ fun InstalledSystemsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var tick by remember { mutableIntStateOf(0) }
+    var expandedSettings by remember { mutableStateOf<String?>(null) }
+    var settingsRam by remember { mutableFloatStateOf(512f) }
+    var settingsCpus by remember { mutableFloatStateOf(2f) }
+    var showStorage by remember { mutableStateOf<String?>(null) }
+    var storageUsage by remember { mutableStateOf(0L) }
+    var storageError by remember { mutableStateOf<String?>(null) }
+    var expandedInfo by remember { mutableStateOf<String?>(null) }
+    var infoText by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         while (true) {
             delay(1200)
@@ -309,6 +337,13 @@ fun InstalledSystemsScreen(
                                 else -> VmState.STOPPED
                             },
                         )
+                        Spacer(Modifier.width(6.dp))
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(Hd.Ok.copy(alpha = 0.16f))
+                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                        ) { Text("INSTALLÉ • ${entry.compatState}", color = Hd.Ok, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
                     }
                     Text(
                         "RAM configurée : ${vm?.ramMb ?: entry.ramMb} Mo • vCPU : ${vm?.vcpus ?: entry.vcpus} • " +
@@ -328,11 +363,83 @@ fun InstalledSystemsScreen(
                         VmAction("Arrêter", Icons.Outlined.Delete, Hd.Bad, enabled = isRunning) {
                             scope.launch { VmManager.stopVm() }
                         }
+                        // REAL restart: stop (SIGTERM→SIGKILL) then fresh start.
+                        VmAction("Redémarrer", Icons.Outlined.RestartAlt, Hd.Cyan, enabled = isRunning) {
+                            scope.launch {
+                                VmManager.stopVm()
+                                kotlinx.coroutines.delay(500)
+                                vm?.let { VmManager.start(context, it) }
+                            }
+                        }
                         VmAction("Console", Icons.Outlined.Terminal, Hd.Cyan, enabled = true) { onOpenConsole(entry.vmId) }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        VmAction("Paramètres", Icons.Outlined.Tune, Hd.Accent, enabled = !isRunning) {
+                            expandedSettings = if (expandedSettings == entry.vmId) null else entry.vmId
+                        }
+                        VmAction("Stockage", Icons.Outlined.Storage, Hd.Cyan, enabled = true) {
+                            storageUsage = MobileOsManager.storageUsage(context, entry.vmId)
+                            expandedSettings = null
+                            expandedInfo = null
+                            showStorage = entry.vmId
+                        }
+                        VmAction("Infos", Icons.Outlined.Info, Hd.TextMid, enabled = true) {
+                            infoText = MobileOsManager.systemInfo(context, entry.vmId)
+                            expandedSettings = null
+                            showStorage = null
+                            expandedInfo = if (expandedInfo == entry.vmId) null else entry.vmId
+                        }
                         VmAction("Désinstaller", Icons.Outlined.Delete, Hd.Bad, enabled = !isRunning) {
                             scope.launch(kotlinx.coroutines.Dispatchers.IO) { InstalledOsManager.uninstall(context, entry.candidateId) }
+                        }
+                    }
+                    if (expandedSettings == entry.vmId) {
+                        GlassCard(contentPadding = 12.dp) {
+                            Text("Paramètres de la machine (RAM/vCPU réels)", color = Hd.TextHi, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(8.dp))
+                            Row {
+                                Text("RAM", color = Hd.TextLow, fontSize = 11.sp)
+                                Spacer(Modifier.weight(1f))
+                                Text("${settingsRam.toInt()} Mo", color = Hd.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Slider(settingsRam, { settingsRam = it }, valueRange = 256f..2048f, colors = SliderDefaults.colors(thumbColor = Hd.Accent, activeTrackColor = Hd.Accent, inactiveTrackColor = Hd.PanelHi))
+                            Row {
+                                Text("vCPU", color = Hd.TextLow, fontSize = 11.sp)
+                                Spacer(Modifier.weight(1f))
+                                Text("${settingsCpus.toInt()}", color = Hd.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Slider(settingsCpus, { settingsCpus = it }, valueRange = 1f..4f, steps = 2, colors = SliderDefaults.colors(thumbColor = Hd.Accent, activeTrackColor = Hd.Accent, inactiveTrackColor = Hd.PanelHi))
+                            Spacer(Modifier.height(8.dp))
+                            VmAction("Appliquer", Icons.Outlined.CheckCircle, Hd.Ok, enabled = !isRunning) {
+                                scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                    VmManager.updateResources(context, entry.vmId, settingsRam.toInt(), settingsCpus.toInt())
+                                }
+                                expandedSettings = null
+                            }
+                        }
+                    }
+                    showStorage?.let {
+                        if (it == entry.vmId) {
+                            NoticeBanner(
+                                "Stockage réel utilisé : ${InstallManager.formatBytes(storageUsage)} " +
+                                    "(disque ${vm?.diskMb ?: 0} Mo). La suppression du disque virtuel est possible une fois le système arrêté.",
+                                Hd.Cyan,
+                            )
+                            VmAction("Supprimer le disque virtuel", Icons.Outlined.Delete, Hd.Bad, enabled = !isRunning && (vm?.diskMb ?: 0) > 0) {
+                                scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                    val error = MobileOsManager.deleteDisk(context, entry.vmId)
+                                    storageUsage = MobileOsManager.storageUsage(context, entry.vmId)
+                                    storageError = error
+                                }
+                            }
+                            storageError?.let { NoticeBanner(it, Hd.Bad) }
+                        }
+                    }
+                    if (expandedInfo == entry.vmId) {
+                        GlassCard(contentPadding = 12.dp) {
+                            Text("Informations système (réelles)", color = Hd.TextHi, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(6.dp))
+                            Text(infoText, color = Hd.TextMid, fontSize = 10.sp, lineHeight = 14.sp)
                         }
                     }
                 }
@@ -348,6 +455,7 @@ private fun VerdictBadge(verdict: InstallVerdict) {
     val color = when (verdict) {
         InstallVerdict.INSTALLABLE -> Hd.Ok
         InstallVerdict.IMPOSSIBLE -> Hd.Bad
+        InstallVerdict.EXPERIMENTAL -> Hd.Warn
     }
     Box(
         Modifier

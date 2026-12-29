@@ -20,8 +20,11 @@ package com.hyperdroid.virt
  * download that our engine cannot boot.
  */
 enum class InstallVerdict(val label: String) {
-    INSTALLABLE("INSTALLABLE"),
+    INSTALLABLE("IMAGE DISPONIBLE"),
     IMPOSSIBLE("INCOMPATIBLE"),
+    /** Real engine path exists on capable hardware, but availability depends on
+     *  the actual device (AVF presence + permissions). Never promised, probed. */
+    EXPERIMENTAL("EXPÉRIMENTAL"),
 }
 
 data class GuestOsCandidate(
@@ -46,6 +49,72 @@ data class GuestOsCandidate(
 object GuestOsCatalog {
 
     val all: List<GuestOsCandidate> = listOf(
+        GuestOsCandidate(
+            id = "microdroid-avf",
+            displayName = "Android Microdroid (pVM matérielle AVF)",
+            versionLabel = "Android 14+ (API 34)",
+            arch = "aarch64",
+            verdict = InstallVerdict.EXPERIMENTAL,
+            provenance = "Android Virtualization Framework (composant système Google, sources publiques). Vraie machine virtuelle ARM64 exécutée par l'hyperviseur pKVM du téléphone — NOYAU Android réel, init réel, stockage privé réel.",
+            officialUrl = null, // system capability — nothing to download
+            checksumSource = null,
+            downloadSizeMb = 0,
+            ramNeededMb = 1024,
+            storageNeededMb = 1,
+            engineRequirement = "AVF (virtualisation MATÉRIELLE) — exige : Android 14+, fonction système « android.software.virtualization_framework », permission MANAGE_VIRTUAL_MACHINE (octroiable par ADB, commande affichée volontairement dans le diagnostic).",
+            blocker = null,
+            bootKind = GuestOsCandidate.BootKind.NONE,
+        ),
+        GuestOsCandidate(
+            id = "linux-custom-avf",
+            displayName = "Linux complet via AVF (VM personnalisée)",
+            versionLabel = "API custom (USE_CUSTOM_VIRTUAL_MACHINE)",
+            arch = "aarch64",
+            verdict = InstallVerdict.EXPERIMENTAL,
+            provenance = "Chemin AVF « custom VM » : noyau + initrd + disques + console fournis par l'application — une VRAIE VM Linux matérielle (permis AVF, pas du TCG).",
+            officialUrl = null,
+            checksumSource = null,
+            downloadSizeMb = 0,
+            ramNeededMb = 1024,
+            storageNeededMb = 2,
+            engineRequirement = "AVF + permission USE_CUSTOM_VIRTUAL_MACHINE (ADB) + matériel compatible. Sans GUI : console virtio uniquement.",
+            blocker = null,
+            bootKind = GuestOsCandidate.BootKind.NONE,
+        ),
+        GuestOsCandidate(
+            id = "aosp-virtio-source",
+            displayName = "Android AOSP pour virtio (style trout)",
+            versionLabel = "AOSP (source)",
+            arch = "aarch64",
+            verdict = InstallVerdict.IMPOSSIBLE,
+            provenance = "AOSP contient des cibles Android virtualisées avec périphériques virtio (ex. trout, l'automotive sur VM QEMU/crosvm) — la faisabilité est prouvée par Google même.",
+            officialUrl = null,
+            checksumSource = null,
+            downloadSizeMb = 0,
+            ramNeededMb = 2048,
+            storageNeededMb = 32,
+            engineRequirement = "QEMU + virtio-gpu/blk/console OU crosvm — mais l'image doit être COMPILÉE depuis AOSP (~400 Go, des heures de build).",
+            blocker =
+            "IMAGE NON PUBLIÉE : aucune image AOSP virtio pré-construite n'est distribuée par Google ; la compiler soi-même est hors de portée d'une application mobile et Hyperdroid ne peut ni héberger ni distribuer ce build. Précisément pourquoi aucune fausse image n'est proposée.",
+            bootKind = GuestOsCandidate.BootKind.NONE,
+        ),
+        GuestOsCandidate(
+            id = "android-x86-cross",
+            displayName = "Android-x86 (émulation croisée x86_64)",
+            versionLabel = "9.0 (android-x86.org)",
+            arch = "x86_64",
+            verdict = InstallVerdict.IMPOSSIBLE,
+            provenance = "Android-x86 est un projet libre publiant officiellement des ISO Android réelles pour PC (légales, bootables dans QEMU x86).",
+            officialUrl = null,
+            checksumSource = null,
+            downloadSizeMb = 900,
+            ramNeededMb = 2048,
+            storageNeededMb = 8,
+            engineRequirement = "qemu-system-x86_64 + émulation croisée TCG x86→ARM64.",
+            blocker =
+            "TECHNIQUEMENT RÉEL MAIS PRATIQUEMENT INUTILISABLE : l'émulation croisée x86_64→ARM64 sous TCG est ~20× plus lente qu'une émulation native — démarrage en heures, interface à moins d'une image/seconde. Un smartphone ARM64 n'est pas un PC. Verdict : incompatible avec un usage mobile réel.",
+            bootKind = GuestOsCandidate.BootKind.NONE,
+        ),
         GuestOsCandidate(
             id = "alpine-netboot",
             displayName = "Alpine Linux (netboot aarch64)",
@@ -277,4 +346,16 @@ object GuestOsCatalog {
 
     fun byId(id: String): GuestOsCandidate? = all.firstOrNull { it.id == id }
     val installable: List<GuestOsCandidate> get() = all.filter { it.verdict == InstallVerdict.INSTALLABLE }
+    /** Mobile-virtualization candidates (v1.6.0 priority) — shown first in the catalogue. */
+    val mobileCandidates: List<GuestOsCandidate> get() = all.filter { it.id in MOBILE_IDS }
+    /** Legacy PC guests — kept functional but demoted to a secondary section (v1.6.0). */
+    val pcCandidates: List<GuestOsCandidate> get() = all.filter { it.id in PC_IDS }
+
+    private val MOBILE_IDS = listOf(
+        "microdroid-avf", "linux-custom-avf", "aosp-virtio-source",
+        "android-aosp-emulator", "android-cuttlefish", "android-x86-cross",
+        "lineageos", "pixel", "magicos", "honor_os", "hyperos",
+        "one_ui", "coloros", "oxygenos", "nothing_os", "windows_phone",
+    )
+    private val PC_IDS = listOf("alpine-netboot", "debian-netboot")
 }

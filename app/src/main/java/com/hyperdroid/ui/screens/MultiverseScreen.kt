@@ -178,11 +178,71 @@ fun MultiverseScreen(
         }
 
         when (section) {
-            // ============================================== CATALOGUE
+            // ============================================== CATALOGUE (mobile-first v1.6.0)
             MultiverseSection.CATALOG -> {
-                SectionHeader("Catalogue des systèmes", modifier = Modifier.padding(horizontal = 20.dp))
+                // ---- 1. MOBILE VIRTUALIZATION (the priority)
+                SectionHeader("Virtualisation mobile — systèmes réels", modifier = Modifier.padding(horizontal = 20.dp))
                 Text(
-                    "Interfaces reproduites (SIMULATION VISUELLE — aucun firmware téléchargé). Bouton « Installer » : véritable système invité quand la compatibilité est démontrée.",
+                    "Vrais systèmes invités ARM64 : verdict de compatibilité étudié pour chaque voie (matérielle AVF, émulation QEMU, images publiées). Expérimental = réel mais dépendant du matériel — le diagnostic tranche.",
+                    color = Hd.TextLow, fontSize = 10.sp,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GuestOsCatalog.mobileCandidates.forEach { candidate ->
+                        GlassCard(onClick = {
+                            when (candidate.verdict) {
+                                InstallVerdict.EXPERIMENTAL -> onOpenVmDiagnostics()
+                                else -> onOpenInstall(candidate.id)
+                            }
+                        }) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(candidate.displayName, color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "v${candidate.versionLabel} • ${candidate.arch} • ${candidate.engineRequirement.take(58)}…",
+                                        color = Hd.TextLow, fontSize = 10.sp, lineHeight = 13.sp,
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                CandidateBadge(candidate.verdict)
+                            }
+                        }
+                    }
+                    Text(
+                        "Chaque verdict provient d'une investigation technique réelle (AVF : System API @SystemApi API 34+, jamais disponibles aux apps tierces sans octroi ADB explicite — commande volontaire affichée dans le diagnostic). Les systèmes propriétaires ne sont jamais présentés comme installables.",
+                        color = Hd.TextLow, fontSize = 10.sp, lineHeight = 14.sp,
+                    )
+                }
+
+                // ---- 2. PC LINUX GUESTS (secondary since v1.6.0 — kept, not removed)
+                SectionHeader("Invités PC Linux — section secondaire", modifier = Modifier.padding(horizontal = 20.dp))
+                Text(
+                    "Conservés et fonctionnels (vos machines existantes sont intactes), mais ils ne sont plus la priorité du projet : la virtualisation mobile l'est.",
+                    color = Hd.TextLow, fontSize = 10.sp,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GuestOsCatalog.pcCandidates.forEach { candidate ->
+                        GlassCard(onClick = { onOpenInstall(candidate.id) }) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(candidate.displayName, color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "v${candidate.versionLabel} • ${candidate.arch} • boot console réel",
+                                        color = Hd.TextLow, fontSize = 10.sp,
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                CandidateBadge(candidate.verdict)
+                            }
+                        }
+                    }
+                }
+
+                // ---- 3. VISUAL SIMULATIONS (clearly labelled, unchanged)
+                SectionHeader("Interfaces SIMULATION VISUELLE", modifier = Modifier.padding(horizontal = 20.dp))
+                Text(
+                    "Reproductions fidèles des interfaces — aucun firmware téléchargé, jamais présentées comme réelles.",
                     color = Hd.TextLow, fontSize = 10.sp,
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
@@ -203,35 +263,11 @@ fun MultiverseScreen(
                         }
                     }
                 }
-
-                // ---- REAL system installation (studied compatibility)
-                SectionHeader("INSTALLER UN SYSTÈME — compatibilité étudiée", modifier = Modifier.padding(horizontal = 20.dp))
-                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GuestOsCatalog.all.forEach { candidate ->
-                        GlassCard(onClick = { onOpenInstall(candidate.id) }) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(candidate.displayName, color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                    Text(
-                                        "v${candidate.versionLabel} • ${candidate.arch} • moteur : ${candidate.engineRequirement.take(64)}…",
-                                        color = Hd.TextLow, fontSize = 10.sp, lineHeight = 13.sp,
-                                    )
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                CandidateBadge(candidate.verdict)
-                            }
-                        }
-                    }
-                    Text(
-                        "Chaque verdict provient d'une investigation technique réelle (sources dans les notes de release v1.5.0). Les systèmes propriétaires ne sont jamais présentés comme installables.",
-                        color = Hd.TextLow, fontSize = 10.sp, lineHeight = 14.sp,
-                    )
-                }
             }
 
-            // ============================================== MES SYSTÈMES
+            // ============================================== MES SYSTÈMES MOBILES
             MultiverseSection.INSTALLED -> {
-                SectionHeader("Mes systèmes installés", modifier = Modifier.padding(horizontal = 20.dp))
+                SectionHeader("Mes systèmes mobiles installés", modifier = Modifier.padding(horizontal = 20.dp))
                 InstalledSystemsScreen(
                     onOpenConsole = onOpenConsole,
                     modifier = Modifier.padding(horizontal = 20.dp),
@@ -306,6 +342,7 @@ private fun CandidateBadge(verdict: InstallVerdict) {
     val color = when (verdict) {
         InstallVerdict.INSTALLABLE -> Hd.Ok
         InstallVerdict.IMPOSSIBLE -> Hd.Bad
+        InstallVerdict.EXPERIMENTAL -> Hd.Warn
     }
     Box(
         Modifier
