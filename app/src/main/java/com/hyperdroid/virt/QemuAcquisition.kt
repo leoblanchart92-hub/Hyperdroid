@@ -122,7 +122,7 @@ object Archives {
             ?: throw IllegalArgumentException("No data.tar.* member in package")
         val tarBytes = when {
             dataMember.name.endsWith(".xz") -> xzDecompress(dataMember.data)
-            dataMember.name.endsWith(".gz") -> java.util.zip.GZIPInputStream(dataMember.inputStream()).use { it.readBytes() }
+            dataMember.name.endsWith(".gz") -> java.util.zip.GZIPInputStream(dataMember.data.inputStream()).use { it.readBytes() }
             dataMember.name == "data.tar" -> dataMember.data
             else -> throw IllegalArgumentException("Unsupported data member: ${dataMember.name}")
         }

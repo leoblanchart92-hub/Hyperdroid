@@ -168,6 +168,8 @@ object BackendClassifier {
                     append("Accélération matérielle disponible (/dev/kvm lisible). Les VM invitées tourneront à vitesse quasi native.")
                 BackendType.QEMU_TCG ->
                     append("Virtualisation logicielle QEMU TCG disponible (sans root). Les VM démarrent réellement, mais l'invité est émulé : comptez des démarrages de l'ordre de la minute et des performances limitées.")
+                BackendType.AVF ->
+                    append("AVF présent sur cet appareil, mais c'est un service système : une application tierce ne peut pas y créer de VM. Hyperdroid ne le sélectionne jamais — installez le moteur QEMU pour lancer des VM réelles.")
                 BackendType.NONE ->
                     append("Aucun moteur opérationnel : /dev/kvm n'est pas accessible (normal sans root) et le binaire QEMU n'est pas encore installé. Installez le moteur depuis l'écran Machines virtuelles → Catalogue → Moteur QEMU.")
             }

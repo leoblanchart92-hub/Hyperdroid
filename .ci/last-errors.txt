@@ -1,6 +1,0 @@
-> Task :app:compileReleaseKotlin FAILED
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/virt/QemuAcquisition.kt:125:89 Unresolved reference 'inputStream'.
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/virt/QemuEngine.kt:64:27 Unresolved reference 'pid'.
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/virt/QemuEngine.kt:85:36 Unresolved reference 'pid'.
-e: file:///home/runner/work/Hyperdroid/Hyperdroid/app/src/main/java/com/hyperdroid/virt/VirtModels.kt:166:13 'when' expression must be exhaustive. Add the 'AVF' branch or an 'else' branch.
-BUILD FAILED in 16s

@@ -61,7 +61,19 @@ object QemuEngine {
             appendConsole("$ [hyperdroid] démarrage : ${args.joinToString(" ")}")
             val process = pb.start()
 
-            pid = process.pid()
+            // android.jar's java.lang.Process may not expose pid() to the
+            // compiler; obtain the REAL child pid via reflection, with an
+            // honest /proc fallback. Without a pid we cannot manage the VM
+            // (suspend/stop) — so we fail rather than pretend.
+            val childPid: Long = runCatching {
+                process.javaClass.getMethod("pid").invoke(process) as Long
+            }.getOrElse { findChildPid("qemu-system-aarch64") ?: -1L }
+            if (childPid <= 0) {
+                runCatching { process.destroy() }
+                throw IllegalStateException("Impossible d'identifier le processus QEMU (pid inconnu) — VM non démarrée.")
+            }
+
+            pid = childPid
             state = VmState.STARTING
             runningVmId = config.id
             lastError = null
@@ -80,9 +92,10 @@ object QemuEngine {
             }.apply { isDaemon = true }.start()
 
             // Exit watcher: flips state when the guest powers off or crashes.
+            val startedPid = childPid
             Thread {
                 val code = runCatching { process.waitFor() }.getOrDefault(-1)
-                if (pid == process.pid()) {
+                if (pid == startedPid) {
                     pid = null
                     appendConsole("$ [hyperdroid] QEMU terminé (code $code)")
                     if (state == VmState.RUNNING || state == VmState.STARTING) {
@@ -143,4 +156,20 @@ object QemuEngine {
         runningVmId = null
         true
     }
+
+    /**
+     * Finds the real pid of our freshly-started QEMU child by scanning
+     * /proc — used only if reflection on Process.pid() fails. Scans only
+     * our OWN processes' command lines; never touches other apps.
+     */
+    private fun findChildPid(commandName: String): Long? = runCatching {
+        File("/proc").listFiles { f -> f.name.toLongOrNull() != null }
+            ?.firstOrNull { dir ->
+                runCatching {
+                    File(dir, "cmdline").readBytes().decodeToString()
+                        .split('\u0000').firstOrNull() == commandName
+                }.getOrDefault(false)
+            }
+            ?.name?.toLongOrNull()
+    }.getOrNull()
 }
