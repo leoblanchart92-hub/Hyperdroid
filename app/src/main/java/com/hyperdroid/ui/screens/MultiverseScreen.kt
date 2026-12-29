@@ -338,25 +338,25 @@ fun MultiverseFlagsScreen(osId: String, onBack: () -> Unit) {
                     "TCG multi-thread",
                     "QEMU -accel tcg,thread=multi : traduction du CPU invité parallélisée (hôte arm64 → invité arm64).",
                     MultiverseFlags.tcgMultiThread,
-                    MultiverseFlags::setTcgMultiThread,
+                    MultiverseFlags::updateTcgMultiThread,
                 )
                 FlagRow(
                     "Réseau invité",
                     "QEMU -nic user (slirp) : l'invité accède réellement au réseau au lieu de -nic none.",
                     MultiverseFlags.guestNetworkingUser,
-                    MultiverseFlags::setGuestNetworkingUser,
+                    MultiverseFlags::updateGuestNetworkingUser,
                 )
                 FlagRow(
                     "Affichage VNC",
                     "QEMU -vnc 127.0.0.1:1 + visionneuse intégrée (RFB 3.8, Raw) : affiche le vrai framebuffer de l'invité.",
                     MultiverseFlags.guestDisplayVnc,
-                    MultiverseFlags::setGuestDisplayVnc,
+                    MultiverseFlags::updateGuestDisplayVnc,
                 )
                 FlagRow(
                     "Console verbeuse",
                     "Horodatage de chaque événement du moteur dans la console VM.",
                     MultiverseFlags.verboseConsole,
-                    MultiverseFlags::setVerboseConsole,
+                    MultiverseFlags::updateVerboseConsole,
                 )
             }
         }
@@ -367,7 +367,7 @@ fun MultiverseFlagsScreen(osId: String, onBack: () -> Unit) {
                 "Invité Android AOSP expérimental",
                 "Affiche le projet d'invité Android graphique avec ses conditions réelles (exige KVM/crosvm ; non fonctionnel en TCG sans root).",
                 MultiverseFlags.experimentalAndroidGuest,
-                MultiverseFlags::setExperimentalAndroidGuest,
+                MultiverseFlags::updateExperimentalAndroidGuest,
             )
             if (MultiverseFlags.experimentalAndroidGuest) {
                 Spacer(Modifier.height(10.dp))

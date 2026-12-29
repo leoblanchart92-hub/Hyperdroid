@@ -45,11 +45,11 @@ object MultiverseFlags {
         verboseConsole = p.getBoolean("verbose_console", false)
     }
 
-    fun setExperimentalAndroidGuest(value: Boolean) = update("experimental_android_guest", value) { experimentalAndroidGuest = it }
-    fun setTcgMultiThread(value: Boolean) = update("tcg_multi_thread", value) { tcgMultiThread = it }
-    fun setGuestNetworkingUser(value: Boolean) = update("guest_networking_user", value) { guestNetworkingUser = it }
-    fun setGuestDisplayVnc(value: Boolean) = update("guest_display_vnc", value) { guestDisplayVnc = it }
-    fun setVerboseConsole(value: Boolean) = update("verbose_console", value) { verboseConsole = it }
+    fun updateExperimentalAndroidGuest(value: Boolean) = update("experimental_android_guest", value) { experimentalAndroidGuest = it }
+    fun updateTcgMultiThread(value: Boolean) = update("tcg_multi_thread", value) { tcgMultiThread = it }
+    fun updateGuestNetworkingUser(value: Boolean) = update("guest_networking_user", value) { guestNetworkingUser = it }
+    fun updateGuestDisplayVnc(value: Boolean) = update("guest_display_vnc", value) { guestDisplayVnc = it }
+    fun updateVerboseConsole(value: Boolean) = update("verbose_console", value) { verboseConsole = it }
 
     private inline fun update(key: String, value: Boolean, setter: (Boolean) -> Unit) {
         setter(value)
