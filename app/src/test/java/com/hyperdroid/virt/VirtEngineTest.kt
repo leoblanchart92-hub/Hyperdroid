@@ -82,6 +82,33 @@ class VirtEngineTest {
     }
 
     @Test
+    fun `virtio gpu device is added only with vnc display`() {
+        val withVnc = QemuArgsBuilder.buildArgs(
+            "/q/bin", config(), useKvm = false,
+            options = VirtLaunchOptions(vncDisplay = true, virtioGpu = true),
+        )
+        assertTrue(withVnc.contains("virtio-gpu-pci"))
+        val withoutVnc = QemuArgsBuilder.buildArgs(
+            "/q/bin", config(), useKvm = false,
+            options = VirtLaunchOptions(vncDisplay = false, virtioGpu = true),
+        )
+        assertTrue(!withoutVnc.contains("virtio-gpu-pci"))
+    }
+
+    @Test
+    fun `bios path switches to uefi boot without direct kernel artifacts`() {
+        val args = QemuArgsBuilder.buildArgs(
+            "/q/bin", config(), useKvm = false,
+            options = VirtLaunchOptions(biosPath = "/fw/QEMU_EFI.fd"),
+        )
+        assertTrue(args.contains("-bios")); assertTrue(args.contains("/fw/QEMU_EFI.fd"))
+        assertTrue(!args.contains("-kernel"))
+        assertTrue(!args.contains("-initrd"))
+        assertTrue(!args.contains("-append"))
+        assertTrue(args.contains("-nic"))
+    }
+
+    @Test
     fun `disk adds virtio block device`() {
         val args = QemuArgsBuilder.buildArgs("/q/bin/qemu", config(disk = "/k/disk.img"), useKvm = false)
         assertTrue(args.contains("-drive"))

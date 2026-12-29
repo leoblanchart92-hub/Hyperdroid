@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Settings
@@ -81,6 +82,7 @@ sealed class Screen {
     data object Multiverse : Screen()
     data class MultiverseSetup(val osId: String) : Screen()
     data class MultiverseFlags(val osId: String) : Screen()
+    data class InstallFlow(val candidateId: String) : Screen()
     data object Switcher : Screen()
     data object Virtualization : Screen()
     data object VmList : Screen()
@@ -123,7 +125,8 @@ class MainActivity : ComponentActivity() {
 fun AppRoot() {
     val context = LocalContext.current
     var profile by remember { mutableStateOf<DeviceProfile?>(null) }
-    var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    // v1.5.0 — the Android Multiverse catalogue is the FIRST screen.
+    var screen by remember { mutableStateOf<Screen>(Screen.Multiverse) }
     val updateState = remember { UpdateState() }
     var launchBlockedNotice by remember { mutableStateOf<String?>(null) }
 
@@ -167,15 +170,15 @@ fun AppRoot() {
     }
 
     // Host-level back handling (the simulator registers its own, innermost).
-    BackHandler(enabled = screen != Screen.Home && screen !is Screen.Simulation) {
+    BackHandler(enabled = screen != Screen.Multiverse && screen !is Screen.Simulation) {
         screen = when (screen) {
             is Screen.OsDetail -> Screen.Catalog
-            is Screen.MultiverseSetup, is Screen.MultiverseFlags -> Screen.Multiverse
-            is Screen.Multiverse -> Screen.Home
+            is Screen.Home -> Screen.Multiverse
+            is Screen.MultiverseSetup, is Screen.MultiverseFlags, is Screen.InstallFlow -> Screen.Multiverse
             is Screen.VmCreate, is Screen.VmConsole -> Screen.VmList
             is Screen.VmList, is Screen.VmDiagnostics,
-            is Screen.Catalog, is Screen.Switcher, is Screen.Virtualization -> Screen.Home
-            else -> Screen.Home
+            is Screen.Catalog, is Screen.Switcher, is Screen.Virtualization -> Screen.Multiverse
+            else -> Screen.Multiverse
         }
     }
 
@@ -230,8 +233,18 @@ fun AppRoot() {
                             onBack = { screen = Screen.Home },
                             onOpenSetup = { screen = Screen.MultiverseSetup(it) },
                             onOpenOsFlags = { screen = Screen.MultiverseFlags(it) },
-                            onOpenVmStudio = { screen = Screen.VmList },
+                            onOpenInstall = { screen = Screen.InstallFlow(it) },
+                            onOpenVmList = { screen = Screen.VmList },
+                            onOpenVmCreate = { screen = Screen.VmCreate },
+                            onOpenVmDiagnostics = { screen = Screen.VmDiagnostics },
+                            onOpenClassicHome = { screen = Screen.Home },
                             onOpenDetailedCatalog = { screen = Screen.Catalog },
+                            onOpenConsole = { screen = Screen.VmConsole(it) },
+                        )
+                        is Screen.InstallFlow -> com.hyperdroid.virt.ui.InstallFlowScreen(
+                            candidateId = s.candidateId,
+                            onBack = { screen = Screen.Multiverse },
+                            onOpenConsole = { screen = Screen.VmConsole(it) },
                         )
                         is Screen.MultiverseSetup -> MultiverseSetupScreen(
                             profile = current!!,
@@ -288,17 +301,20 @@ fun AppRoot() {
                 }
             }
 
-            // Exactly three tabs: Accueil, Téléphone, Paramètres.
+            // Exactly three tabs: Multivers (centre de contrôle), Téléphone, Paramètres.
             AnimatedVisibility(visible = !immersive && !loading, enter = fadeIn(), exit = fadeOut()) {
                 HyperBottomBar(
                     selected = when (screen) {
-                        is Screen.Home, is Screen.Catalog, is Screen.OsDetail, is Screen.Switcher, is Screen.Virtualization -> 0
+                        is Screen.Multiverse, is Screen.MultiverseSetup, is Screen.MultiverseFlags,
+                        is Screen.Home, is Screen.Catalog, is Screen.OsDetail, is Screen.Switcher,
+                        is Screen.Virtualization, is Screen.VmList, is Screen.VmCreate,
+                        is Screen.VmDiagnostics, is Screen.VmConsole -> 0
                         is Screen.Phone -> 1
                         else -> 2
                     },
                     onSelect = { index ->
                         screen = when (index) {
-                            0 -> Screen.Home
+                            0 -> Screen.Multiverse
                             1 -> Screen.Phone
                             else -> Screen.Settings
                         }
@@ -332,7 +348,7 @@ fun AppRoot() {
 private fun HyperBottomBar(selected: Int, onSelect: (Int) -> Unit) {
     NavigationBar(containerColor = Hd.Panel, tonalElevation = 0.dp) {
         val items = listOf(
-            BottomTab("Accueil", Icons.Outlined.Home, Icons.Filled.Home),
+            BottomTab("Multivers", Icons.Outlined.Dns, Icons.Outlined.Dns),
             BottomTab("Téléphone", Icons.Outlined.Phone, Icons.Filled.Phone),
             BottomTab("Paramètres", Icons.Outlined.Settings, Icons.Filled.Settings),
         )

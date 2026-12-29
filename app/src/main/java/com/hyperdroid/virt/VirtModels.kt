@@ -79,6 +79,8 @@ data class VirtLaunchOptions(
     val userNetworking: Boolean = false,
     val vncDisplay: Boolean = false,
     val verboseConsole: Boolean = false,
+    val virtioGpu: Boolean = false,
+    val biosPath: String? = null,
 )
 
 /**
@@ -114,15 +116,28 @@ object QemuArgsBuilder {
         }
         if (options.vncDisplay) {
             args += listOf("-display", "none", "-serial", "stdio", "-vnc", "127.0.0.1:1")
+            if (options.virtioGpu) {
+                // Real virtio-gpu device: the guest kernel module must support
+                // it; the framebuffer is then served through QEMU's VNC.
+                args += listOf("-device", "virtio-gpu-pci")
+            }
         } else {
             args += "-nographic"
         }
+        if (!options.biosPath.isNullOrBlank()) {
+            // UEFI boot path (future disk-based guests); when a BIOS is set,
+            // direct kernel artifacts are omitted — the firmware drives boot
+            // from the attached disk.
+            args += listOf("-bios", options.biosPath)
+        }
         args += listOf("-nic", if (options.userNetworking) "user" else "none")
-        args += listOf(
-            "-kernel", config.kernelPath,
-            "-initrd", config.initrdPath,
-            "-append", "console=ttyAMA0",
-        )
+        if (options.biosPath.isNullOrBlank()) {
+            args += listOf(
+                "-kernel", config.kernelPath,
+                "-initrd", config.initrdPath,
+                "-append", "console=ttyAMA0",
+            )
+        }
         val disk = config.diskPath
         if (!disk.isNullOrBlank()) {
             args += listOf(

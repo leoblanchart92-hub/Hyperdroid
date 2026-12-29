@@ -17,35 +17,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.RocketLaunch
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.SwapHorizontalCircle
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,28 +53,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hyperdroid.catalog.OsCatalog
+import kotlinx.coroutines.launch
 import com.hyperdroid.catalog.OsEntry
-import com.hyperdroid.compat.CompatibilityEngine
 import com.hyperdroid.device.DeviceProfile
-import com.hyperdroid.perf.PerfController
 import com.hyperdroid.prefs.MultiverseFlags
-import com.hyperdroid.sim.SimPackageManager
 import com.hyperdroid.sim.SimSpecs
 import com.hyperdroid.sim.ui.SimWallpaperPreview
+import com.hyperdroid.ui.theme.EmptyState
 import com.hyperdroid.ui.theme.GlassCard
 import com.hyperdroid.ui.theme.Hd
 import com.hyperdroid.ui.theme.NoticeBanner
 import com.hyperdroid.ui.theme.SectionHeader
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import java.io.File
+import com.hyperdroid.virt.BackendDetector
+import com.hyperdroid.virt.GuestOsCatalog
+import com.hyperdroid.virt.InstallVerdict
+import com.hyperdroid.virt.InstalledOsManager
+import com.hyperdroid.virt.QemuEngine
+import com.hyperdroid.virt.VmManager
+import com.hyperdroid.virt.ui.InstalledSystemsScreen
 
 /**
- * ANDROID MULTIVERSE (v1.4.0) — visual catalogue of mobile systems as
- * smartphone cards, inspired by the reference experience. Fundamental rule,
- * enforced visually on every card:
+ * ANDROID MULTIVERSE (v1.5.0) — the app's CONTROL CENTER and first screen.
+ * Three sections: Multivers (catalogue), Mes systèmes (real installs),
+ * Studio VM (advanced management). Fundamental rule, enforced visually:
  *   - the ten reproduced interfaces are SIMULATIONS VISUELLES;
- *   - real virtual machines (QEMU engine) live in their own section;
+ *   - real guest systems are installed through INSTALLER UN SYSTÈME;
  *   - proprietary systems are never claimed to be really installed.
  */
 private val SIMULATION_OS_IDS = listOf(
@@ -86,15 +85,29 @@ private val SIMULATION_OS_IDS = listOf(
     "oxygenos", "nothing_os", "pixel", "lineage", "windows_phone",
 )
 
+/** OsEntry id → GuestOsCandidate id (only where they differ). */
+private val CARD_TO_CANDIDATE = mapOf("lineage" to "lineageos")
+
+private enum class MultiverseSection(val label: String) { CATALOG("Multivers"), INSTALLED("Mes systèmes"), STUDIO("Studio VM") }
+
 @Composable
 fun MultiverseScreen(
     profile: DeviceProfile,
     onBack: () -> Unit,
     onOpenSetup: (String) -> Unit,
     onOpenOsFlags: (String) -> Unit,
-    onOpenVmStudio: () -> Unit,
+    onOpenInstall: (String) -> Unit,
+    onOpenVmList: () -> Unit,
+    onOpenVmCreate: () -> Unit,
+    onOpenVmDiagnostics: () -> Unit,
+    onOpenClassicHome: () -> Unit,
     onOpenDetailedCatalog: () -> Unit,
+    onOpenConsole: (String) -> Unit,
 ) {
+    val context = LocalContext.current
+    var section by remember { mutableStateOf(MultiverseSection.CATALOG) }
+    com.hyperdroid.ui.theme.rememberOnce { VmManager.reload(context) }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -109,16 +122,16 @@ fun MultiverseScreen(
             modifier = Modifier.padding(horizontal = 20.dp),
         ) {
             Icon(
-                Icons.AutoMirrored.Filled.ArrowBack, "Retour", tint = Hd.TextHi,
+                Icons.Outlined.Home, "Accueil classique", tint = Hd.TextHi,
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(20.dp))
-                    .clickable(onClick = onBack)
+                    .clickable(onClick = onOpenClassicHome)
                     .padding(8.dp),
             )
             Column(Modifier.weight(1f)) {
                 Text("MULTIVERS", color = Hd.TextHi, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-                Text("Android Multiverse — explorez chaque système", color = Hd.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Centre de contrôle — simulations et vrais systèmes invités", color = Hd.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
             Text(
                 "Vue détaillée",
@@ -133,86 +146,190 @@ fun MultiverseScreen(
             )
         }
 
-        // ------------------------------------------------ simulated systems
-        SectionHeader(
-            "Catalogue des systèmes",
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
-        Text(
-            "Faites défiler horizontalement — interfaces reproduites (SIMULATION VISUELLE, aucun firmware téléchargé).",
-            color = Hd.TextLow, fontSize = 10.sp,
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        // ---- 3-section switcher
+        Row(
+            Modifier
+                .padding(horizontal = 20.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Hd.Panel)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            items(SIMULATION_OS_IDS) { osId ->
-                OsCatalog.byId(osId)?.let { entry ->
-                    MultiversePhoneCard(
-                        entry = entry,
-                        badge = "SIMULATION VISUELLE",
-                        badgeColor = Hd.Warn,
-                        onSetUp = { onOpenSetup(entry.id) },
-                        onFlags = { onOpenOsFlags(entry.id) },
+            MultiverseSection.entries.forEach { s ->
+                val selected = section == s
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) Hd.AccentGradient else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
+                        .clickable { section = s }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        s.label,
+                        color = if (selected) Color.White else Hd.TextMid,
+                        fontSize = 11.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     )
                 }
             }
         }
 
-        // ------------------------------------------------ real VM systems
-        SectionHeader(
-            "Virtualisation réelle — moteur QEMU v1.3",
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
-        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            GlassCard(onClick = onOpenVmStudio) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Dns, null, tint = Hd.Ok, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Studio des machines virtuelles", color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            "Alpine Linux et Debian ARM64 — vrais processus QEMU, console série réelle, SHA-256 vérifiés.",
-                            color = Hd.TextLow, fontSize = 10.sp, lineHeight = 13.sp,
-                        )
+        when (section) {
+            // ============================================== CATALOGUE
+            MultiverseSection.CATALOG -> {
+                SectionHeader("Catalogue des systèmes", modifier = Modifier.padding(horizontal = 20.dp))
+                Text(
+                    "Interfaces reproduites (SIMULATION VISUELLE — aucun firmware téléchargé). Bouton « Installer » : véritable système invité quand la compatibilité est démontrée.",
+                    color = Hd.TextLow, fontSize = 10.sp,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(SIMULATION_OS_IDS) { osId ->
+                        OsCatalog.byId(osId)?.let { entry ->
+                            MultiversePhoneCard(
+                                entry = entry,
+                                badge = "SIMULATION VISUELLE",
+                                badgeColor = Hd.Warn,
+                                onSetUp = { onOpenSetup(entry.id) },
+                                onFlags = { onOpenOsFlags(entry.id) },
+                                onInstall = { onOpenInstall(CARD_TO_CANDIDATE[entry.id] ?: entry.id) },
+                            )
+                        }
                     }
-                    Text("Ouvrir", color = Hd.Ok, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+
+                // ---- REAL system installation (studied compatibility)
+                SectionHeader("INSTALLER UN SYSTÈME — compatibilité étudiée", modifier = Modifier.padding(horizontal = 20.dp))
+                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GuestOsCatalog.all.forEach { candidate ->
+                        GlassCard(onClick = { onOpenInstall(candidate.id) }) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(candidate.displayName, color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "v${candidate.versionLabel} • ${candidate.arch} • moteur : ${candidate.engineRequirement.take(64)}…",
+                                        color = Hd.TextLow, fontSize = 10.sp, lineHeight = 13.sp,
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                CandidateBadge(candidate.verdict)
+                            }
+                        }
+                    }
+                    Text(
+                        "Chaque verdict provient d'une investigation technique réelle (sources dans les notes de release v1.5.0). Les systèmes propriétaires ne sont jamais présentés comme installables.",
+                        color = Hd.TextLow, fontSize = 10.sp, lineHeight = 14.sp,
+                    )
                 }
             }
 
-            GlassCard(onClick = { onOpenOsFlags("aosp") }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Info, null, tint = Hd.Warn, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
+            // ============================================== MES SYSTÈMES
+            MultiverseSection.INSTALLED -> {
+                SectionHeader("Mes systèmes installés", modifier = Modifier.padding(horizontal = 20.dp))
+                InstalledSystemsScreen(
+                    onOpenConsole = onOpenConsole,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+            }
+
+            // ============================================== STUDIO VM
+            MultiverseSection.STUDIO -> {
+                SectionHeader("Studio VM — gestion avancée", modifier = Modifier.padding(horizontal = 20.dp))
+                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val engineReady = BackendDetector.qemuInstalled(context)
+                    GlassCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Android AOSP — invité graphique", color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.width(8.dp))
-                            Box(
-                                Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Hd.Warn.copy(alpha = 0.16f))
-                                    .padding(horizontal = 7.dp, vertical = 2.dp),
-                            ) { Text("EXPÉRIMENTAL", color = Hd.Warn, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
+                            Icon(Icons.Outlined.Dns, null, tint = if (engineReady) Hd.Ok else Hd.Warn, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (engineReady) "Moteur QEMU installé (Termux, GPL)" else "Moteur QEMU non installé",
+                                    color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    if (QemuEngine.pid != null) "Processus actif (pid ${QemuEngine.pid}) — une seule VM lourde à la fois."
+                                    else "Aucun processus de VM en cours.",
+                                    color = Hd.TextLow, fontSize = 10.sp,
+                                )
+                            }
                         }
-                        Text(
-                            if (MultiverseFlags.experimentalAndroidGuest)
-                                "Briques réelles intégrées (VNC, options QEMU). Les images Cuttlefish officielles exigent KVM/crosvm : sur un appareil non rooté, le boot TCG d'Android n'est pas réaliste."
-                            else
-                                "Activez le drapeau expérimental pour afficher les conditions réelles du projet.",
-                            color = Hd.TextLow, fontSize = 10.sp, lineHeight = 13.sp,
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StudioButton("Machines VM", Icons.Outlined.Storage, Modifier.weight(1f), onOpenVmList)
+                            StudioButton("Créer une VM", Icons.Outlined.RocketLaunch, Modifier.weight(1f), onOpenVmCreate)
+                            StudioButton("Diagnostic", Icons.Outlined.Info, Modifier.weight(1f), onOpenVmDiagnostics)
+                        }
+                    }
+
+                    if (VmManager.snapshot.vms.isEmpty()) {
+                        EmptyState(
+                            Icons.Outlined.Dns,
+                            "Aucune machine virtuelle",
+                            "Créez une VM depuis Studio VM, ou installez un vrai système depuis le catalogue Multivers (Alpine, Debian).",
+                        )
+                    }
+                    VmManager.snapshot.vms.forEach { vm ->
+                        GlassCard(onClick = { onOpenConsole(vm.id) }) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(vm.name, color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "${vm.ramMb} Mo RAM • ${vm.vcpus} vCPU • " + (if (vm.diskMb > 0) "${vm.diskMb} Mo disque" else "sans disque"),
+                                        color = Hd.TextLow, fontSize = 10.sp,
+                                    )
+                                }
+                                Text("Ouvrir", color = Hd.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    if (MultiverseFlags.experimentalAndroidGuest) {
+                        NoticeBanner(
+                            "Invité Android graphique : les briques réelles (VNC, virtio-gpu) sont intégrées, mais aucune image Android n'est bootable avec QEMU standard sans KVM root — voir la fiche « Android AOSP » dans le catalogue.",
+                            Hd.Warn,
                         )
                     }
                 }
             }
         }
+    }
+}
 
-        Text(
-            "Chaque carte du catalogue est une reproduction d'interface exécutée nativement par Hyperdroid. Les systèmes propriétaires (MagicOS, HyperOS, One UI, etc.) ne sont jamais réellement installés ni virtualisés — aucune image officielle n'existe pour QEMU.",
-            color = Hd.TextLow, fontSize = 10.sp, lineHeight = 14.sp,
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
+@Composable
+private fun CandidateBadge(verdict: InstallVerdict) {
+    val color = when (verdict) {
+        InstallVerdict.INSTALLABLE -> Hd.Ok
+        InstallVerdict.IMPOSSIBLE -> Hd.Bad
+    }
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(9.dp))
+            .background(color.copy(alpha = 0.16f))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    ) { Text(verdict.label, color = color, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+private fun StudioButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Hd.PanelHi)
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = Hd.Cyan, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label, color = Hd.TextMid, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -225,12 +342,13 @@ fun MultiversePhoneCard(
     badgeColor: Color,
     onSetUp: () -> Unit,
     onFlags: () -> Unit,
+    onInstall: () -> Unit,
 ) {
     val spec = remember(entry.id) { SimSpecs.forOs(entry.id) }
     Box(
         Modifier
             .width(216.dp)
-            .aspectRatio(9f / 18.6f)
+            .aspectRatio(9f / 19.6f)
             .clip(RoundedCornerShape(28.dp))
             .background(Hd.Ink)
             .border(2.dp, entry.accent.copy(alpha = 0.55f), RoundedCornerShape(28.dp)),
@@ -240,7 +358,7 @@ fun MultiversePhoneCard(
             spec = spec,
             modifier = Modifier.fillMaxSize(),
         )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Hd.Ink.copy(alpha = 0.92f)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Hd.Ink.copy(alpha = 0.93f)))))
 
         Column(Modifier.fillMaxSize().padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -297,6 +415,22 @@ fun MultiversePhoneCard(
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text("Set up", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+            }
+            Spacer(Modifier.height(8.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Hd.Ok.copy(alpha = 0.18f))
+                    .border(1.dp, Hd.Ok.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                    .clickable(onClick = onInstall)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "Installer un système",
+                    color = Hd.Ok, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                )
             }
         }
     }
@@ -372,7 +506,7 @@ fun MultiverseFlagsScreen(osId: String, onBack: () -> Unit) {
             if (MultiverseFlags.experimentalAndroidGuest) {
                 Spacer(Modifier.height(10.dp))
                 NoticeBanner(
-                    "Honnêteté technique : les images Android AOSP « Cuttlefish » arm64 sont publiées par le projet AOSP (ci.android.com) mais exigent crosvm/KVM côté hôte. Sur un HONOR 600 non rooté (émulation TCG uniquement), démarrer Android prendrait des heures et n'est pas garanti. Hyperdroid fournit les briques réelles (VNC, options QEMU, stockage) sans prétendre qu'un boot Android est réussi tant qu'il n'est pas vérifié sur votre appareil.",
+                    "Honnêteté technique : les images Android AOSP « Cuttlefish » arm64 sont publiées par le projet AOSP (ci.android.com) mais exigent crosvm/KVM côté hôte. Les images émulateur arm64 (dl.google.com) exigent les périphériques goldfish du fork QEMU d'Android — absents du QEMU standard. Hyperdroid fournit les briques réelles sans prétendre qu'un boot Android est réussi tant qu'il n'est pas vérifié sur votre appareil.",
                     Hd.Warn,
                 )
             }
@@ -402,10 +536,10 @@ private fun FlagRow(title: String, description: String, value: Boolean, setter: 
             Text(title, color = Hd.TextHi, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text(description, color = Hd.TextLow, fontSize = 10.sp, lineHeight = 13.sp)
         }
-        Switch(
+        androidx.compose.material3.Switch(
             checked = value,
             onCheckedChange = setter,
-            colors = SwitchDefaults.colors(
+            colors = androidx.compose.material3.SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = Hd.Accent,
                 uncheckedThumbColor = Hd.TextLow,
@@ -427,14 +561,14 @@ fun MultiverseSetupScreen(
     onLaunch: () -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val entry = OsCatalog.byId(osId) ?: return
-    val report = remember(entry.id) { CompatibilityEngine.evaluate(profile, entry) }
+    val report = com.hyperdroid.compat.CompatibilityEngine.evaluate(profile, entry)
     var compatDone by remember { mutableStateOf(false) }
     var installing by remember { mutableStateOf(false) }
     var installProgress by remember { mutableFloatStateOf(0f) }
     var installMessage by remember { mutableStateOf<String?>(null) }
-    val installed = remember(entry.id) { SimPackageManager.isInstalled(context, entry.id) }
+    val installed = remember(entry.id) { com.hyperdroid.sim.SimPackageManager.isInstalled(context, entry.id) }
     var componentsDone by remember { mutableStateOf(installed) }
     var storageDone by remember { mutableStateOf(false) }
     var resourcesDone by remember { mutableStateOf(false) }
@@ -447,8 +581,8 @@ fun MultiverseSetupScreen(
             entry.minStorageGb,
         )
     }
-    PerfController.sampleMemory(context, 0, 0)
-    val mem = PerfController.snapshot
+    com.hyperdroid.perf.PerfController.sampleMemory(context, 0, 0)
+    val mem = com.hyperdroid.perf.PerfController.snapshot
 
     Column(
         Modifier
@@ -477,7 +611,7 @@ fun MultiverseSetupScreen(
         // 1 — fiche
         GlassCard {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                StepRow("1. Fiche du système", done = true, icon = Icons.Outlined.Info)
+                SetupStepRow("1. Fiche du système", done = true, icon = Icons.Outlined.Info)
                 Text(entry.description, color = Hd.TextMid, fontSize = 11.sp, lineHeight = 15.sp)
                 entry.features.forEach { f ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -492,7 +626,7 @@ fun MultiverseSetupScreen(
         // 2 — compat
         GlassCard {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                StepRow("2. Vérification de compatibilité", done = compatDone, icon = Icons.Outlined.CheckCircle)
+                SetupStepRow("2. Vérification de compatibilité", done = compatDone, icon = Icons.Outlined.CheckCircle)
                 Text(report.headline, color = Hd.TextMid, fontSize = 11.sp, lineHeight = 15.sp)
                 if (!compatDone) {
                     GradientButtonCompat(
@@ -510,7 +644,7 @@ fun MultiverseSetupScreen(
         // 3 — composants
         GlassCard {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                StepRow("3. Composants d'interface", done = componentsDone, icon = Icons.Outlined.Storage)
+                SetupStepRow("3. Composants d'interface", done = componentsDone, icon = Icons.Outlined.Storage)
                 Text(
                     "Installation LOCALE des définitions d'interface — aucun téléchargement réseau : le système propriétaire n'est jamais réellement installé ni virtualisé.",
                     color = Hd.TextLow, fontSize = 10.sp, lineHeight = 13.sp,
@@ -526,8 +660,8 @@ fun MultiverseSetupScreen(
                         accent = entry.accent,
                         onClick = {
                             installing = true
-                            scope.launch(Dispatchers.IO) {
-                                val ok = SimPackageManager.installPackage(context, entry) { p ->
+                            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                val ok = com.hyperdroid.sim.SimPackageManager.installPackage(context, entry) { p ->
                                     installProgress = p
                                 }
                                 installing = false
@@ -543,7 +677,7 @@ fun MultiverseSetupScreen(
         // 4 — stockage
         GlassCard {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                StepRow("4. Préparation du stockage", done = storageDone, icon = Icons.Outlined.Storage)
+                SetupStepRow("4. Préparation du stockage", done = storageDone, icon = Icons.Outlined.Storage)
                 Text(
                     "Stockage app : %.1f Go libres sur %.0f Go (requis : %s Go).".format(
                         storageStats.second.toFloat(), storageStats.first.toFloat(),
@@ -565,7 +699,7 @@ fun MultiverseSetupScreen(
         // 5 — ressources
         GlassCard {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                StepRow("5. Configuration des ressources", done = resourcesDone, icon = Icons.Outlined.Memory)
+                SetupStepRow("5. Configuration des ressources", done = resourcesDone, icon = Icons.Outlined.Memory)
                 mem?.let {
                     Text(
                         "Mémoire : %.1f Go libres / %.1f Go. Un seul environnement lourd à la fois ; le pré-vol de lancement ajustera automatiquement le profil si la mémoire est serrée (jamais de blocage injustifié).".format(it.availableGb, it.totalGb),
@@ -607,7 +741,7 @@ fun MultiverseSetupScreen(
 }
 
 @Composable
-private fun StepRow(title: String, done: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+private fun SetupStepRow(title: String, done: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             icon, null,
