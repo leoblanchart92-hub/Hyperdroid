@@ -57,6 +57,8 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     updateState: UpdateState,
     onWipeSimData: () -> Unit,
+    onOpenVmList: () -> Unit = {},
+    onOpenVirtualizationProbe: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -158,6 +160,49 @@ fun SettingsScreen(
                         .padding(12.dp),
                 ) {
                     Text("Vider le cache d'images", color = Hd.Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        // ------------------------------------------------- virtualization (v1.3.0)
+        SectionLabel("Virtualisation réelle")
+        Panel {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(flatBrush(Hd.PanelHi))
+                        .clickable(onClick = onOpenVmList)
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Machines virtuelles", color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "VM réelles sous QEMU — créer, démarrer, suspendre, console série",
+                            color = Hd.TextLow, fontSize = 10.sp, lineHeight = 13.sp,
+                        )
+                    }
+                    Text("Ouvrir", color = Hd.Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(flatBrush(Hd.PanelHi))
+                        .clickable(onClick = onOpenVirtualizationProbe)
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Sonde de virtualisation (v1.2)", color = Hd.TextHi, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Ancienne page de détection matérielle, conservée pour référence",
+                            color = Hd.TextLow, fontSize = 10.sp, lineHeight = 13.sp,
+                        )
+                    }
+                    Text("Ouvrir", color = Hd.Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

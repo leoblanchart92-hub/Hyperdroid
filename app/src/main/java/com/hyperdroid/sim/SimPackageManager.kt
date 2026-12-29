@@ -79,7 +79,7 @@ object SimPackageManager {
     }
 
     /** Packages share the app version: updates roll with app releases. */
-    fun packageVersion(entry: OsEntry): String = "1.1.0"
+    fun packageVersion(entry: OsEntry): String = "1.3.0"
 
     private fun estimateSizeKb(entry: OsEntry): Long =
         256L + entry.features.size * 12L + entry.modes.size * 16L + entry.description.length / 16L
