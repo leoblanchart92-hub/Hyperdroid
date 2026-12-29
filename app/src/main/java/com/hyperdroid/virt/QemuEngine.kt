@@ -47,10 +47,11 @@ object QemuEngine {
         qemuBin: File,
         useKvm: Boolean,
         workDir: File,
+        options: VirtLaunchOptions = VirtLaunchOptions(),
     ): String? = withContext(Dispatchers.IO) {
         if (pid != null) return@withContext "Une VM est déjà active (pid $pid). Arrêtez-la d'abord."
         try {
-            val args = QemuArgsBuilder.buildArgs(qemuBin.absolutePath, config, useKvm)
+            val args = QemuArgsBuilder.buildArgs(qemuBin.absolutePath, config, useKvm, options)
             val pb = ProcessBuilder(args)
                 .directory(workDir)
                 .redirectErrorStream(true)

@@ -180,6 +180,30 @@ object OsCatalog {
             minRamGb = 3f, minStorageGb = 1f, minApi = 29,
             distribution = OsDistribution.AOSP,
         ),
+        OsEntry(
+            id = "nothing_os",
+            displayName = "Nothing OS",
+            maker = "Nothing",
+            versionLabel = "3.0",
+            description = "L'esthétique Nothing : monochrome, points lumineux façon « dot-matrix », typographie fine et transparence. Interface reproduite fidèlement — aucun firmware Nothing n'est téléchargé ni installé.",
+            features = listOf("Dot-matrix", "Monochrome", "Glyph transitions"),
+            modes = listOf(ExperienceMode.SIMULATION),
+            accent = Color(0xFFE9EAEC), accent2 = Color(0xFFD71921),
+            minRamGb = 3f, minStorageGb = 1f, minApi = 29,
+            distribution = OsDistribution.NOTHING_OS,
+        ),
+        OsEntry(
+            id = "windows_phone",
+            displayName = "Windows Phone OS",
+            maker = "Microsoft",
+            versionLabel = "10 UWP",
+            description = "La légendaire interface Metro : tuiles vivantes carrées, typographie Segoe, navigation par boutons. Simulation visuelle nostalgique — Microsoft ne distribue aucune image de ce système, il n'a jamais existé pour QEMU.",
+            features = listOf("Tuiles Metro", "Navigation 3 boutons", "Hub d'applications"),
+            modes = listOf(ExperienceMode.SIMULATION),
+            accent = Color(0xFF1E9BE9), accent2 = Color(0xFF54C6F0),
+            minRamGb = 2f, minStorageGb = 1f, minApi = 29,
+            distribution = OsDistribution.WINDOWS_PHONE,
+        ),
     )
 
     fun byId(id: String): OsEntry? = all.firstOrNull { it.id == id }

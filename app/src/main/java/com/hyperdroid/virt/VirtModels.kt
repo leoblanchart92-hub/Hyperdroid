@@ -71,12 +71,26 @@ data class VmConfig(
 }
 
 /**
+ * Launch options chosen by Multiverse feature flags. Every field maps to a
+ * real QEMU argument (or engine behavior) — see QemuArgsBuilder.
+ */
+data class VirtLaunchOptions(
+    val tcgMultiThread: Boolean = false,
+    val userNetworking: Boolean = false,
+    val vncDisplay: Boolean = false,
+    val verboseConsole: Boolean = false,
+)
+
+/**
  * Pure QEMU command-line construction. Unit-tested: the exact arguments a
  * real boot uses, with no invented flags.
  *
  * Direct kernel boot on the QEMU `virt` machine needs no guest firmware:
- * the kernel is loaded directly by QEMU. The UART is ttyAMA0; with
- * `-nographic`, the guest serial console is wired to our process stdio.
+ * the kernel is loaded directly by QEMU. The UART is ttyAMA0.
+ *
+ * Display: `-nographic` wires the serial console to stdio; when a VNC
+ * display is requested we instead use `-display none -serial stdio` so the
+ * framebuffer is served on 127.0.0.1:1 (port 5901) for the in-app viewer.
  */
 object QemuArgsBuilder {
 
@@ -84,6 +98,7 @@ object QemuArgsBuilder {
         qemuBinPath: String,
         config: VmConfig,
         useKvm: Boolean,
+        options: VirtLaunchOptions = VirtLaunchOptions(),
     ): List<String> {
         val args = mutableListOf(
             qemuBinPath,
@@ -91,13 +106,23 @@ object QemuArgsBuilder {
             "-cpu", if (useKvm) "host" else "cortex-a57",
             "-smp", config.vcpus.toString(),
             "-m", config.ramMb.toString(),
-            "-nographic",
-            "-nic", "none",
+        )
+        if (useKvm) {
+            args += "-enable-kvm"
+        } else if (options.tcgMultiThread) {
+            args += listOf("-accel", "tcg,thread=multi")
+        }
+        if (options.vncDisplay) {
+            args += listOf("-display", "none", "-serial", "stdio", "-vnc", "127.0.0.1:1")
+        } else {
+            args += "-nographic"
+        }
+        args += listOf("-nic", if (options.userNetworking) "user" else "none")
+        args += listOf(
             "-kernel", config.kernelPath,
             "-initrd", config.initrdPath,
             "-append", "console=ttyAMA0",
         )
-        if (useKvm) args += "-enable-kvm"
         val disk = config.diskPath
         if (!disk.isNullOrBlank()) {
             args += listOf(

@@ -116,6 +116,8 @@ object SimSpecs {
         "hello_ui" to SimIdentity(SimBootStyle.DOT_LOADER, SimLockStyle.MINIMAL_LINE, SimDrawerStyle.GRID, SimTransitionStyle.SLIDE, "Balayez vers le haut"),
         "lineage" to SimIdentity(SimBootStyle.MINI_LOGO, SimLockStyle.MINIMAL_LINE, SimDrawerStyle.LIST, SimTransitionStyle.SLIDE, "Balayez vers le haut"),
         "eos" to SimIdentity(SimBootStyle.MINI_LOGO, SimLockStyle.MINIMAL_LINE, SimDrawerStyle.LIST, SimTransitionStyle.FADE, "Balayez vers le haut"),
+        "nothing_os" to SimIdentity(SimBootStyle.DOT_LOADER, SimLockStyle.MINIMAL_LINE, SimDrawerStyle.PAGES, SimTransitionStyle.FADE, "Balayez vers le haut — Nothing"),
+        "windows_phone" to SimIdentity(SimBootStyle.EXPANDING_RIPPLE, SimLockStyle.ONEUI_CENTER, SimDrawerStyle.LIST, SimTransitionStyle.SLIDE, "Appuyez puis balayez vers le haut"),
     )
 
     fun forOs(osId: String): SimSpec = when (osId) {
@@ -349,6 +351,50 @@ object SimSpecs {
             notificationFlavor = listOf(
                 "/e/Cloud — Synchronisation réussie",
                 "Advanced Privacy — Traceurs bloqués : 12",
+            ),
+        )
+        "nothing_os" -> SimSpec(
+            osId = osId, systemName = "Nothing OS 3.0",
+            accent = Color(0xFFE9EAEC), accent2 = Color(0xFFD71921),
+            wallBase = Color(0xFF0B0B0D), wallKind = SimWallKind.SLATE,
+            iconShape = SimIconShape.CIRCLE, navMode = SimNavMode.GESTURES,
+            gridColumns = 4, largeClock = true, clockStyle = SimClockStyle.OXYGEN_MINIMAL,
+            searchPillLabel = "Recherche Nothing", cornerRadius = 22.dp,
+            statusWeight = FontWeight.Light,
+            quickTiles = standardTiles, settingsSections = genericSettings,
+            bootLines = listOf(
+                "Démarrage de Nothing OS",
+                "Dot-matrix initialisée",
+                "Glyph Engine prêt",
+                "Optimisation des transparences",
+                "Bienvenue",
+            ),
+            notificationFlavor = listOf(
+                "Glyph — Rappel par lumières arrière activé",
+                "Recorder — Nouvelle note vocale",
+                "Weather — 12°, ciel dégagé à Londres",
+            ),
+        )
+        "windows_phone" -> SimSpec(
+            osId = osId, systemName = "Windows Phone 10",
+            accent = Color(0xFF1E9BE9), accent2 = Color(0xFF54C6F0),
+            wallBase = Color(0xFF12233A), wallKind = SimWallKind.MESH,
+            iconShape = SimIconShape.ROUNDED_SQUARE, navMode = SimNavMode.NAV_BAR,
+            gridColumns = 4, largeClock = true, clockStyle = SimClockStyle.OXYGEN_MINIMAL,
+            searchPillLabel = "Rechercher", cornerRadius = 0.dp,
+            statusWeight = FontWeight.Light,
+            quickTiles = standardTiles, settingsSections = genericSettings,
+            bootLines = listOf(
+                "Démarrage de Windows 10 Mobile",
+                "Chargement du shell Metro",
+                "Actualisation des tuiles vivantes",
+                "Restauration de la sauvegarde",
+                "Bienvenue",
+            ),
+            notificationFlavor = listOf(
+                "Mail — 3 nouveaux messages",
+                "Skype — Appel manqué",
+                "Calendrier — Réunion dans 15 min",
             ),
         )
         else -> SimSpec( // aosp

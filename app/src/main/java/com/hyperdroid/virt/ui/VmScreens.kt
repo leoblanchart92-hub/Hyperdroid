@@ -460,6 +460,12 @@ fun VmConsoleScreen(vmId: String, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     com.hyperdroid.ui.theme.rememberOnce { VmManager.reload(context) }
     val vm = VmManager.byId(context, vmId)
+    var showVnc by remember { mutableStateOf(false) }
+
+    if (showVnc) {
+        VncViewer(onClose = { showVnc = false })
+        return
+    }
 
     Column(
         Modifier
@@ -488,6 +494,16 @@ fun VmConsoleScreen(vmId: String, onBack: () -> Unit) {
                 VmAction("Arrêter", Icons.Outlined.Block, Hd.Bad, enabled = isCurrent && QemuEngine.pid != null) {
                     scope.launch { VmManager.stopVm() }
                 }
+                VmAction(
+                    "VNC", Icons.Outlined.MonitorHeart, Hd.Cyan,
+                    enabled = com.hyperdroid.prefs.MultiverseFlags.guestDisplayVnc && isCurrent && QemuEngine.pid != null,
+                ) { showVnc = true }
+            }
+            if (!com.hyperdroid.prefs.MultiverseFlags.guestDisplayVnc) {
+                Text(
+                    "Astuce : activez le drapeau « Affichage VNC » (Multivers → Feature Flags) pour afficher le framebuffer réel de l'invité.",
+                    color = Hd.TextLow, fontSize = 9.sp, lineHeight = 12.sp,
+                )
             }
             QemuEngine.lastError?.let { NoticeBanner(it, Hd.Bad) }
         }

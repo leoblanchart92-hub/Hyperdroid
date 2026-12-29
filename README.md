@@ -11,6 +11,30 @@ changer de téléphone.
 > libres) dans son propre espace de stockage — distinctes des « Démonstrations
 > visuelles » qui restent des simulations graphiques.
 
+## Fonctionnalités (v1.4.0)
+
+### Android Multiverse Experience (nouveau v1.4.0)
+- **Catalogue Multivers** : cartes smartphones en défilement horizontal avec
+  aperçus d'interface vivants, versions, descriptions, badges d'état, boutons
+  **Feature Flags** et **Set up** — dix systèmes : MagicOS, HONOR OS, HyperOS,
+  One UI, ColorOS, OxygenOS, **Nothing OS**, Pixel Android, LineageOS et
+  **Windows Phone OS**.
+- **Pipeline Set up** : fiche → compatibilité → composants d'interface → stockage
+  → ressources → **Lancer**. Chaque étape exécute une vraie action ; pour les
+  interfaces reproduites, l'étape « composants » est une installation locale
+  explicite — **aucun firmware n'est téléchargé**, badge SIMULATION VISUELLE sur
+  chaque carte.
+- **Feature Flags à effets réels** : TCG multi-thread, réseau invité slirp,
+  affichage VNC, console verbeuse, invités expérimentaux — chaque drapeau change
+  réellement les arguments QEMU.
+- **Visionneuse VNC expérimentale** (RFB 3.8, Raw, locale) : affiche le vrai
+  framebuffer du processus QEMU de la VM.
+- **Android AOSP graphique** : briques réelles intégrées, mais les images
+  Cuttlefish officielles exigent KVM/crosvm — projet expérimental honnêtement
+  étiqueté, jamais prétendu fonctionnel sans vérification sur appareil.
+- Transitions animées entre écrans ; bouton « Multivers » sur l'Accueil ; ancien
+  catalogue détaillé conservé (« Vue détaillée »).
+
 ## Fonctionnalités (v1.3.0)
 
 ### Moteur de virtualisation RÉEL (nouveau v1.3.0)

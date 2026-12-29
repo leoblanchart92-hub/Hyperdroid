@@ -110,11 +110,18 @@ object VmManager {
             return decision.reason
         }
         val useKvm = BackendDetector.probe(context, null).primary == BackendType.KVM
+        val options = com.hyperdroid.virt.VirtLaunchOptions(
+            tcgMultiThread = com.hyperdroid.prefs.MultiverseFlags.tcgMultiThread,
+            userNetworking = com.hyperdroid.prefs.MultiverseFlags.guestNetworkingUser,
+            vncDisplay = com.hyperdroid.prefs.MultiverseFlags.guestDisplayVnc,
+            verboseConsole = com.hyperdroid.prefs.MultiverseFlags.verboseConsole,
+        )
         return QemuEngine.start(
             config = config,
             qemuBin = BackendDetector.qemuBinary(context),
             useKvm = useKvm,
             workDir = vmDir(context, config.id),
+            options = options,
         )
     }
 

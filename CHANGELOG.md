@@ -3,6 +3,64 @@
 Toutes les versions suivent le versionnage sémantique. Les sections ci-dessous sont
 reprises automatiquement dans les GitHub Releases.
 
+## [1.4.0] — 2026-12-29 — Android Multiverse Experience
+
+### Résumé honnête
+- **Catalogue Multivers** : les dix interfaces mobiles (MagicOS, HONOR OS, HyperOS,
+  One UI, ColorOS, OxygenOS, Nothing OS, Pixel Android, LineageOS, Windows Phone)
+  sont des **SIMULATIONS VISUELLES** — fidèles, interactives, mais aucun firmware
+  propriétaire n'est téléchargé, installé ou virtualisé. Cette distinction est
+  affichée sur chaque carte.
+- **Nouveaux systèmes** : Nothing OS (esthétique dot-matrix monochrome) et
+  Windows Phone OS (tuiles Metro carrées, coins droits, navigation 3 boutons) —
+  simulations distinctes, jamais présentées comme réelles.
+- **Virtualisation réelle** : le moteur QEMU v1.3.0 est conservé intact (Alpine,
+  Debian, gardes mémoire, SHA-256). Les briques graphiques réelles s'ajoutent :
+  client **VNC RFB 3.8** intégré (Raw, local uniquement), options QEMU réelles.
+- **Android AOSP graphique** : les images officielles « Cuttlefish » arm64 existent
+  (ci.android.com) mais exigent crosvm/KVM côté hôte. Sur un appareil non rooté
+  (TCG), un boot Android n'est pas réaliste — le projet reste **expérimental**,
+  derrière un drapeau, avec ses conditions affichées. Hyperdroid ne prétend jamais
+  qu'un boot Android est réussi tant qu'il n'est pas vérifié sur l'appareil.
+
+### Ajouté — expérience Multivers
+- Écran **Multivers** : défilement horizontal de cartes smartphones élégantes avec
+  aperçus d'interface vivants (le vrai moteur de simulation), nom, version,
+  description, badge d'état, boutons **Feature Flags** et **Set up**.
+- Écran **Set up** : pipeline complet en 6 étapes réelles — fiche, vérification de
+  compatibilité (moteur existant), installation locale des composants d'interface
+  (gestionnaire de paquets réel, **aucun téléchargement réseau**), vérification du
+  stockage (StatFs réel), ressources (échantillon mémoire réel), bouton **Lancer**
+  conditionné à la réussite des étapes.
+- **Feature Flags** (persistants, effets réels) : TCG multi-thread
+  (`-accel tcg,thread=multi`), réseau invité (`-nic user`, slirp), affichage VNC
+  (`-vnc 127.0.0.1:1` + visionneuse intégrée), console verbeuse, invités
+  expérimentaux. Chaque drapeau change réellement les arguments QEMU au prochain
+  démarrage.
+- **Visionneuse VNC expérimentale** : connexion RFB 3.8 au processus QEMU local,
+  framebuffer Raw converti en bitmap, tap = clic invité. Pixels réels de la VM —
+  pas une simulation.
+- Transitions animées entre écrans (désactivables via « Animations réduites »).
+- Accueil : bouton « Multivers » ; l'ancien catalogue détaillé reste accessible
+  depuis Multivers (« Vue détaillée »).
+
+### Ajouté — systèmes du catalogue
+- **Nothing OS 3.0** : fond ardoise, accents blanc/rouge Nothing, transitions
+  fondu, liste en pages.
+- **Windows Phone 10** : tuiles Metro carrées (rayon 0), navigation par barre de
+  boutons, hub d'applications alphabétique, boot tuiles vivantes.
+- Les deux sont marqués IMAGE NON DISPONIBLE pour la virtualisation réelle, avec
+  explication (propriétaire / abandonné, jamais porté sur QEMU virt).
+
+### Tests
+- 9 nouveaux tests VNC : handshake RFB (version, sécurité, résultat, ServerInit),
+  conversion Raw → ARGB (vecteurs rouge/bleu/vert/blanc), placement de rect,
+  scaling de canal, octets exacts des événements pointeur/clavier.
+- 3 nouveaux tests d'arguments QEMU : TCG multi-thread, `-nic user/none`,
+  affichage VNC (remplace `-nographic`). Total : 37 tests CI.
+- **Limite déclarée** : la CI prouve la logique, pas l'affichage VNC sur appareil
+  ni un boot Android — ces vérifications restent à faire sur le HONOR 600.
+
 ## [1.3.0] — 2026-12-28 — Moteur de virtualisation RÉEL
 
 ### Résumé honnête

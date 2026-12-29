@@ -227,6 +227,38 @@ object ImageCatalog {
             availabilityNote =
             "IMAGE NON DISPONIBLE. Firmware HONOR propriétaire, lié aux appareils. Aucune image QEMU redistribuable.",
         ),
+        GuestImage(
+            id = "nothing_os",
+            displayName = "Nothing OS (invité)",
+            osName = "Nothing OS",
+            versionLabel = "—",
+            arch = "aarch64",
+            kind = GuestImage.Kind.UNAVAILABLE,
+            downloadUrl = null,
+            checksumUrl = null,
+            downloadSizeMb = 0,
+            needsDisk = true,
+            bootExpectation = "—",
+            available = false,
+            availabilityNote =
+            "IMAGE NON DISPONIBLE. Nothing OS est propriétaire et lié aux appareils Nothing. Aucune image QEMU redistribuable — l'interface reste disponible en SIMULATION VISUELLE.",
+        ),
+        GuestImage(
+            id = "windows_phone",
+            displayName = "Windows Phone OS (invité)",
+            osName = "Windows Phone",
+            versionLabel = "—",
+            arch = "aarch64",
+            kind = GuestImage.Kind.UNAVAILABLE,
+            downloadUrl = null,
+            checksumUrl = null,
+            downloadSizeMb = 0,
+            needsDisk = true,
+            bootExpectation = "—",
+            available = false,
+            availabilityNote =
+            "IMAGE NON DISPONIBLE. Microsoft ne distribue aucune image de Windows Phone (système abandonné, jamais porté sur QEMU virt). L'interface Metro reste disponible en SIMULATION VISUELLE.",
+        ),
     )
 
     fun byId(id: String): GuestImage? = all.firstOrNull { it.id == id }
