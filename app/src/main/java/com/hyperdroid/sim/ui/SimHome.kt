@@ -87,19 +87,21 @@ fun SimHome(
         }
 
         // ---- Search pill (identity marker of each system)
-        Box(Modifier.padding(horizontal = 24.dp)) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.16f))
-                    .clickable { instance.openApp("settings") }
-                    .padding(horizontal = 18.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(apps.firstOrNull()?.icon ?: dockApps.first().icon, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(spec.searchPillLabel, color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
+        if (spec.searchPillLabel.isNotEmpty()) {
+            Box(Modifier.padding(horizontal = 24.dp)) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.16f))
+                        .clickable { instance.openApp("settings") }
+                        .padding(horizontal = 18.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(apps.firstOrNull()?.icon ?: dockApps.first().icon, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(spec.searchPillLabel, color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
+                }
             }
         }
 

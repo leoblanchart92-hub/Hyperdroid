@@ -364,8 +364,8 @@ fun HomeScreen(
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box {
-                        SimWallpaperPreview(SimSpecs.forOs(entry.id), Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(14.dp)))
+                        Box {
+                        SimWallpaperPreview(SimSpecs.forOsLive(entry.id), Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(14.dp)))
                         Box(Modifier.fillMaxWidth().height(56.dp).background(Color.Black.copy(alpha = 0.3f)))
                         OsLogoTile(entry, 34, Modifier.align(Alignment.Center))
                     }
