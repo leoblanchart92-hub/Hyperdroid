@@ -710,11 +710,12 @@ fun MultiverseFlagsScreen(osId: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun <T> ChipPicker(options: List<Pair<String, T>>, selected: T?, onSelect: (T?) -> Unit) {
+private fun <T> ChipPicker(options: List<Pair<T, String>>, selected: T?, onSelect: (T?) -> Unit) {
     androidx.compose.foundation.lazy.LazyRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        androidx.compose.foundation.lazy.items(options) { (label, value) ->
+        items(options.size) { index ->
+            val (value, label) = options[index]
             val isSelected = selected == value
             Box(
                 Modifier
