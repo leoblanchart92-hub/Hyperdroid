@@ -3,6 +3,39 @@
 Toutes les versions suivent le versionnage sémantique. Les sections ci-dessous sont
 reprises automatiquement dans les GitHub Releases.
 
+## [1.7.0] — 2026-12-29 — Android Multiverse (expérience immersive)
+
+### Multivers immersif (parcours demandé : cartes → Set up → Launch)
+- **Cartes smartphones en perspective** : parallaxe réelle pilotée par la
+  position de défilement (rotation 3D, élévation, transparence aux bords) —
+  l'effet « multivers » de la vidéo, fluide et léger pour 8 Go de RAM.
+- **Feature Flags PAR SYSTÈME, à effets réels** : Animations (style de
+  transition), Apparence (fond d'écran, forme d'icônes, barre d'état en gras),
+  Navigation (gestes/barre, tiroir Grille/Liste/Pages), Applications (colonnes
+  4/5/6, pilule de recherche), Widgets (horloge large, style d'horloge),
+  Notifications d'ambiance, + réinitialisation. Chaque drapeau modifie une
+  valeur réelle de la spec du système : l'environnement lancé ET l'aperçu de la
+  carte changent (persistant par système, redémarrage inclus).
+- Aperçus des cartes et de l'Accueil alimentés par la configuration live
+  (forOsLive) — les drapeaux se voient partout, pas seulement au lancement.
+- Écrans Feature Flags réorganisés : section système d'abord, puis drapeaux
+  globaux du moteur de virtualisation (QEMU/AVF conservés).
+
+### Distinctions conservées (v1.6.0 intact)
+- Catalogue au démarrage : virtualisation mobile réelle d'abord (AVF expérimental
+  probed, verdicts sourcés), invités PC Linux en section secondaire (Alpine/
+  Debian conservés et fonctionnels, plus le centre du projet), simulations
+  visuelles étiquetées.
+- Set up : pipeline réel existant (compatibilité, composants, stockage, RAM) ;
+  Launch : environnement immersif complet (accueil, apps, shade, paramètres,
+  widgets, verrouillage, navigation tactile, retour catalogue).
+- AVF pVM prototype, moteur QEMU, VNC, gestionnaire d'installation : intacts.
+
+### Tests
+- 8 nouveaux tests : identité préservée sans drapeaux, overrides ciblés
+  (transition/apparence/pill/notifications/colonnes), identité distincte des 10
+  systèmes en live. Total : 60 tests CI.
+
 ## [1.6.0] — 2026-12-29 — True Mobile OS Virtualization
 
 ### Priorité absolue — prouver (ou réfuter) un Android invité réel

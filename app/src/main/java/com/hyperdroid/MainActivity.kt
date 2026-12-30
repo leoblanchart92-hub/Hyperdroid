@@ -98,6 +98,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         HyperPrefs.init(this)
         com.hyperdroid.prefs.MultiverseFlags.init(this)
+        com.hyperdroid.sim.OsFeatureFlags.init(this)
         com.hyperdroid.perf.PerfController.init(this)
         // Release caches when the system asks for memory — real integration
         // with the Android memory lifecycle (onTrimMemory).

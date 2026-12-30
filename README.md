@@ -11,6 +11,18 @@ changer de téléphone.
 > libres) dans son propre espace de stockage — distinctes des « Démonstrations
 > visuelles » qui restent des simulations graphiques.
 
+## Fonctionnalités (v1.7.0)
+
+### Android Multiverse — expérience immersive (nouveau v1.7.0)
+- **Cartes smartphones en perspective** : parallaxe 3D pilotée par le
+  défilement (rotation, élévation, fondu aux bords).
+- **Feature Flags par système à effets réels** : transitions, fond d'écran,
+  icônes, barre d'état, navigation, tiroir, colonnes d'apps, pilule de
+  recherche, widgets d'horloge, notifications d'ambiance — persistants par
+  système, appliqués à l'environnement lancé ET aux aperçus des cartes.
+- Parcours demandé intact : Multivers au démarrage → carte → **Set up**
+  (pipeline réel) → **Launch** (environnement immersif) → retour catalogue.
+
 ## Fonctionnalités (v1.6.0)
 
 ### True Mobile OS Virtualization (nouveau v1.6.0)

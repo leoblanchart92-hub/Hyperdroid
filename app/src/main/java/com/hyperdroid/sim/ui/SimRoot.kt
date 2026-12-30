@@ -77,7 +77,7 @@ fun SimRoot(
     reducedAnimations: Boolean,
     onExit: () -> Unit,
 ) {
-    val spec = remember(entry.id) { SimSpecs.forOs(entry.id) }
+    val spec = remember(entry.id) { SimSpecs.forOsLive(entry.id) }
     val quality = remember(entry.id) { PerfController.effectiveQuality() }
     val instance = remember(entry.id) { SimEngine.instanceFor(spec, appContext) }
     val apps = remember(entry.id) { simAppsFor(spec) }

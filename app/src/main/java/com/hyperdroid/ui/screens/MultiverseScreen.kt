@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -48,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,7 +60,15 @@ import kotlinx.coroutines.launch
 import com.hyperdroid.catalog.OsEntry
 import com.hyperdroid.device.DeviceProfile
 import com.hyperdroid.prefs.MultiverseFlags
+import com.hyperdroid.sim.SimClockStyle
+import com.hyperdroid.sim.SimDrawerStyle
+import com.hyperdroid.sim.SimIconShape
+import com.hyperdroid.sim.SimNavMode
 import com.hyperdroid.sim.SimSpecs
+import com.hyperdroid.sim.SimTransitionStyle
+import com.hyperdroid.sim.SimWallKind
+import com.hyperdroid.sim.OsFeatureFlags
+import com.hyperdroid.sim.OsFlags
 import com.hyperdroid.sim.ui.SimWallpaperPreview
 import com.hyperdroid.ui.theme.EmptyState
 import com.hyperdroid.ui.theme.GlassCard
@@ -246,16 +257,26 @@ fun MultiverseScreen(
                     color = Hd.TextLow, fontSize = 10.sp,
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
+                // Horizontal phone gallery with perspective parallax — the
+                // farther a card is from the center, the more it tilts.
+                val galleryState = rememberLazyListState()
                 LazyRow(
+                    state = galleryState,
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    items(SIMULATION_OS_IDS) { osId ->
+                    itemsIndexed(SIMULATION_OS_IDS) { index, osId ->
+                        val info = galleryState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+                        val viewport = galleryState.layoutInfo.viewportSize.width
+                        val fraction = if (info != null && viewport > 0) {
+                            (((info.offset + info.size / 2f) - viewport / 2f) / (viewport / 2f)).coerceIn(-1f, 1f)
+                        } else 0f
                         OsCatalog.byId(osId)?.let { entry ->
                             MultiversePhoneCard(
                                 entry = entry,
                                 badge = "SIMULATION VISUELLE",
                                 badgeColor = Hd.Warn,
+                                perspective = fraction,
                                 onSetUp = { onOpenSetup(entry.id) },
                                 onFlags = { onOpenOsFlags(entry.id) },
                                 onInstall = { onOpenInstall(CARD_TO_CANDIDATE[entry.id] ?: entry.id) },
@@ -380,12 +401,21 @@ fun MultiversePhoneCard(
     onSetUp: () -> Unit,
     onFlags: () -> Unit,
     onInstall: () -> Unit,
+    perspective: Float = 0f,
 ) {
-    val spec = remember(entry.id) { SimSpecs.forOs(entry.id) }
+    // Live spec: reflects the user's per-system feature flags in the preview.
+    val spec = remember(entry.id, OsFeatureFlags.revision) { SimSpecs.forOsLive(entry.id) }
     Box(
         Modifier
             .width(216.dp)
             .aspectRatio(9f / 19.6f)
+            .graphicsLayer {
+                rotationY = -perspective * 13f
+                rotationZ = perspective * 2.2f
+                cameraDistance = 34 * density
+                shadowElevation = 16f
+                alpha = 1f - kotlin.math.abs(perspective) * 0.22f
+            }
             .clip(RoundedCornerShape(28.dp))
             .background(Hd.Ink)
             .border(2.dp, entry.accent.copy(alpha = 0.55f), RoundedCornerShape(28.dp)),
@@ -475,9 +505,18 @@ fun MultiversePhoneCard(
 
 // ---------------------------------------------------------------- flags
 
+/**
+ * Per-system FEATURE FLAGS editor (v1.7.0). Every control below changes a
+ * REAL field of the system's [com.hyperdroid.sim.SimSpec] — the environment
+ * AND the catalogue card preview reflect the choice immediately. Global
+ * engine flags (QEMU) stay below for the real virtualization stack.
+ */
 @Composable
 fun MultiverseFlagsScreen(osId: String, onBack: () -> Unit) {
     val entry = OsCatalog.byId(osId)
+    val flags = remember(osId, OsFeatureFlags.revision) { OsFeatureFlags.load(osId) }
+    val update = { new: OsFlags -> OsFeatureFlags.save(osId, new) }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -496,13 +535,143 @@ fun MultiverseFlagsScreen(osId: String, onBack: () -> Unit) {
                     .clickable(onClick = onBack)
                     .padding(8.dp),
             )
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text("FEATURE FLAGS", color = Hd.TextHi, fontSize = 19.sp, fontWeight = FontWeight.Black)
-                Text("Options réelles — chaque drapeau a un effet vérifiable", color = Hd.TextLow, fontSize = 11.sp)
+                Text("${entry?.displayName ?: osId} • effets réels sur l'environnement et les aperçus", color = Hd.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            if (flags.hasOverrides) {
+                Text(
+                    "Réinitialiser",
+                    color = Hd.Bad,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Hd.Bad.copy(alpha = 0.14f))
+                        .clickable { OsFeatureFlags.reset(osId) }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                )
             }
         }
 
-        SectionHeader("Moteur de virtualisation (effet immédiat au prochain démarrage)")
+        SectionHeader("Animations")
+        GlassCard {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Style de transition entre applications, tiroir et panneaux (effet immédiat dans l'environnement).",
+                    color = Hd.TextLow, fontSize = 10.sp,
+                )
+                ChipPicker(
+                    options = listOf(
+                        SimTransitionStyle.SLIDE to "Glissement",
+                        SimTransitionStyle.FADE to "Fondu",
+                        SimTransitionStyle.ZOOM to "Zoom",
+                    ),
+                    selected = flags.transitionStyle,
+                    onSelect = { update(flags.copy(transitionStyle = it)) },
+                )
+            }
+        }
+
+        SectionHeader("Apparence")
+        GlassCard {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Fond d'écran du système (rendu réel par le moteur d'aperçus).", color = Hd.TextLow, fontSize = 10.sp)
+                ChipPicker(
+                    options = listOf(
+                        SimWallKind.MESH to "Maillage", SimWallKind.BLOOM to "Halo",
+                        SimWallKind.AURORA to "Aurore", SimWallKind.ORBIT to "Orbite",
+                        SimWallKind.TIDE to "Marée", SimWallKind.SLATE to "Ardoise",
+                    ),
+                    selected = flags.wallKind,
+                    onSelect = { update(flags.copy(wallKind = it)) },
+                )
+                Text("Forme des icônes.", color = Hd.TextLow, fontSize = 10.sp)
+                ChipPicker(
+                    options = listOf(
+                        SimIconShape.SQUIRCLE to "Squircle", SimIconShape.CIRCLE to "Cercle",
+                        SimIconShape.ROUNDED_SQUARE to "Carré", SimIconShape.CIRCLE_SOFT to "Cercle doux",
+                    ),
+                    selected = flags.iconShape,
+                    onSelect = { update(flags.copy(iconShape = it)) },
+                )
+                FlagRow("Barre d'état en gras", "Poids typographique réel de l'horloge et du statut.", flags.boldStatus == true) {
+                    update(flags.copy(boldStatus = it))
+                }
+            }
+        }
+
+        SectionHeader("Navigation")
+        GlassCard {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ChipPicker(
+                    options = listOf(SimNavMode.GESTURES to "Gestes", SimNavMode.NAV_BAR to "Barre de navigation"),
+                    selected = flags.navMode,
+                    onSelect = { update(flags.copy(navMode = it)) },
+                )
+                Text("Style du tiroir d'applications.", color = Hd.TextLow, fontSize = 10.sp)
+                ChipPicker(
+                    options = listOf(
+                        SimDrawerStyle.GRID to "Grille", SimDrawerStyle.LIST to "Liste", SimDrawerStyle.PAGES to "Pages",
+                    ),
+                    selected = flags.drawerStyle,
+                    onSelect = { update(flags.copy(drawerStyle = it)) },
+                )
+            }
+        }
+
+        SectionHeader("Applications")
+        GlassCard {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Colonnes de la grille d'applications (pagination réelle).", color = Hd.TextLow, fontSize = 10.sp)
+                ChipPicker(
+                    options = listOf(4 to "4", 5 to "5", 6 to "6"),
+                    selected = flags.gridColumns,
+                    onSelect = { update(flags.copy(gridColumns = it)) },
+                )
+                FlagRow("Pilule de recherche", "Affiche/masque la pilule de recherche de l'écran d'accueil.", flags.showSearchPill != false) {
+                    update(flags.copy(showSearchPill = it))
+                }
+            }
+        }
+
+        SectionHeader("Widgets")
+        GlassCard {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlagRow("Horloge large", "Widget d'horloge dominant sur l'écran d'accueil.", flags.largeClock != false) {
+                    update(flags.copy(largeClock = it))
+                }
+                Text("Style d'horloge (rendu réel du widget).", color = Hd.TextLow, fontSize = 10.sp)
+                ChipPicker(
+                    options = listOf(
+                        SimClockStyle.HONOR_MAGNETIC to "Magnétique", SimClockStyle.PIXEL_BOLD to "Pixel",
+                        SimClockStyle.HYPEROS_SPRING to "Ressort", SimClockStyle.ONEUI_ROUNDED to "One UI",
+                        SimClockStyle.OXYGEN_MINIMAL to "Minimal", SimClockStyle.EMUI_MEDIUM to "EMUI",
+                    ),
+                    selected = flags.clockStyle,
+                    onSelect = { update(flags.copy(clockStyle = it)) },
+                )
+            }
+        }
+
+        SectionHeader("Notifications")
+        GlassCard {
+            FlagRow(
+                "Notifications d'ambiance",
+                "Contenu réel du panneau de notifications (simulé, comme tout l'environnement).",
+                flags.flavorNotifications != false,
+            ) { update(flags.copy(flavorNotifications = it)) }
+        }
+
+        SectionHeader("Paramètres expérimentaux")
+        GlassCard {
+            Text(
+                "Les drapeaux ci-dessus sont stockés par système et persistants. L'environnement lancé (Set up → Launch) utilise exactement cette configuration, et les cartes du catalogue montrent le même rendu.",
+                color = Hd.TextMid, fontSize = 11.sp, lineHeight = 15.sp,
+            )
+        }
+
+        SectionHeader("Moteur de virtualisation (global — VM réelles)")
         GlassCard {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FlagRow(
@@ -529,32 +698,36 @@ fun MultiverseFlagsScreen(osId: String, onBack: () -> Unit) {
                     MultiverseFlags.verboseConsole,
                     MultiverseFlags::updateVerboseConsole,
                 )
-            }
-        }
-
-        SectionHeader("Invités expérimentaux")
-        GlassCard {
-            FlagRow(
-                "Invité Android AOSP expérimental",
-                "Affiche le projet d'invité Android graphique avec ses conditions réelles (exige KVM/crosvm ; non fonctionnel en TCG sans root).",
-                MultiverseFlags.experimentalAndroidGuest,
-                MultiverseFlags::updateExperimentalAndroidGuest,
-            )
-            if (MultiverseFlags.experimentalAndroidGuest) {
-                Spacer(Modifier.height(10.dp))
-                NoticeBanner(
-                    "Honnêteté technique : les images Android AOSP « Cuttlefish » arm64 sont publiées par le projet AOSP (ci.android.com) mais exigent crosvm/KVM côté hôte. Les images émulateur arm64 (dl.google.com) exigent les périphériques goldfish du fork QEMU d'Android — absents du QEMU standard. Hyperdroid fournit les briques réelles sans prétendre qu'un boot Android est réussi tant qu'il n'est pas vérifié sur votre appareil.",
-                    Hd.Warn,
+                FlagRow(
+                    "Invité Android AOSP expérimental",
+                    "Affiche les conditions réelles du projet d'invité graphique (exige KVM/crosvm ; non fonctionnel en TCG sans root).",
+                    MultiverseFlags.experimentalAndroidGuest,
+                    MultiverseFlags::updateExperimentalAndroidGuest,
                 )
             }
         }
+    }
+}
 
-        entry?.let {
-            SectionHeader("Drapeaux de « ${it.displayName} »")
-            GlassCard {
+@Composable
+private fun <T> ChipPicker(options: List<Pair<String, T>>, selected: T?, onSelect: (T?) -> Unit) {
+    androidx.compose.foundation.lazy.LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        androidx.compose.foundation.lazy.items(options) { (label, value) ->
+            val isSelected = selected == value
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (isSelected) Hd.AccentGradient else Brush.linearGradient(listOf(Hd.PanelHi, Hd.PanelHi)))
+                    .clickable { onSelect(if (isSelected) null else value) }
+                    .padding(horizontal = 13.dp, vertical = 9.dp),
+            ) {
                 Text(
-                    "Aucun drapeau spécifique pour ce système. Ses comportements d'interface (thème, navigation, transitions) sont déterminés par sa fiche de simulation et le profil de performance choisi.",
-                    color = Hd.TextMid, fontSize = 11.sp, lineHeight = 15.sp,
+                    label,
+                    color = if (isSelected) Color.White else Hd.TextMid,
+                    fontSize = 11.sp,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 )
             }
         }

@@ -429,4 +429,12 @@ object SimSpecs {
             )
         } ?: base
     }
+
+    /**
+     * Live identity: OS base spec + the user's persisted per-system feature
+     * flags. Used by the launcher AND the card previews so a flag change is
+     * visible both in the environment and in the catalogue.
+     */
+    fun forOsLive(osId: String): SimSpec =
+        OsFeatureFlags.load(osId).applyTo(forOs(osId))
 }
